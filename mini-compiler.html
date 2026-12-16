@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
+<title>Mini Compiler</title>
+<style>
+:root{color-scheme:light;--bg:#f6f3fb;--surface:#fff;--text:#1c1430;--muted:#6a6082;--accent:#6d28d9;--accentText:#fff;--border:#ddd5ee;--error:#b91c1c;--warn:#a16207;--success:#15803d;--soft:#f0eafb;--code:#171326;--codeText:#eee9fa}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b0714;--surface:#140e23;--text:#ece6f8;--muted:#a99dbf;--accent:#a78bfa;--accentText:#160d27;--border:#332747;--error:#f87171;--warn:#fbbf24;--success:#4ade80;--soft:#241a37;--code:#090611;--codeText:#eee9fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1440px;margin:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:13px;margin:15px 0 6px;color:var(--muted)}p.sub{margin:3px 0 0;color:var(--muted)}button,select{font:inherit;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface);color:var(--text);cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:650}button:hover{filter:brightness(.97)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}.editor-panel{display:flex;flex-direction:column}.editor-head,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.editor-head{margin-bottom:9px}textarea{width:100%;min-height:560px;resize:vertical;border:1px solid var(--border);border-radius:9px;background:var(--code);color:var(--codeText);padding:14px;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}.toolbar{justify-content:flex-start;margin-top:10px}.hint{font-size:12px;color:var(--muted)}.status{margin:0 0 10px;padding:9px 11px;border-radius:8px;background:var(--soft);font-size:13px}.status.good{color:var(--success)}.status.bad{color:var(--error)}.status.warn{color:var(--warn)}.tabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:12px}.tabs button{white-space:nowrap;font-size:12px;padding:6px 10px}.tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--accentText)}.output{min-height:480px;max-height:680px;overflow:auto}.muted{color:var(--muted)}.error{color:var(--error)}.warning{color:var(--warn)}.success{color:var(--success)}pre{white-space:pre;overflow:auto;margin:0;padding:12px;border-radius:8px;background:var(--code);color:var(--codeText);font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:650;position:sticky;top:0;background:var(--surface)}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--soft);font-size:11px}.issue{padding:9px 10px;border-left:3px solid var(--error);background:var(--soft);margin:7px 0;border-radius:4px}.issue.warning{border-left-color:var(--warn)}.issue.pass{border-left-color:var(--success)}.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px solid var(--border)}.tree li{position:relative;padding:3px 0 3px 12px}.tree li:before{content:"";position:absolute;left:0;top:14px;width:9px;border-top:1px solid var(--border)}.tree-node{display:inline-block;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--soft);font:12px ui-monospace,monospace}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{padding:10px;border:1px solid var(--border);border-radius:8px}.metric strong{display:block;font-size:20px}.empty{color:var(--muted);padding:18px 4px}.change{padding:6px 0;border-bottom:1px dashed var(--border);font-size:13px}.runout{padding:12px;border-radius:8px;background:var(--code);color:var(--codeText);font:13px/1.7 ui-monospace,monospace;white-space:pre-wrap;min-height:100px}.footer{margin-top:14px;color:var(--muted);font-size:12px}.top-actions{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:900px){.layout{grid-template-columns:1fr}textarea{min-height:390px}.output{min-height:360px;max-height:600px}}@media(max-width:520px){main{padding:calc(14px + env(safe-area-inset-top,0px)) 10px calc(28px + env(safe-area-inset-bottom,0px))}header{flex-direction:column}h1{font-size:22px}.panel{padding:10px}.grid2{grid-template-columns:1fr}}
+.theory-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}.theory-controls label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px;font-size:12px;color:var(--muted)}.theory-controls label.wide{flex-basis:100%}.theory-controls input,.theory-controls select{font:13px ui-monospace,monospace;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--code);color:var(--codeText)}.theory-controls textarea{width:100%;min-height:100px;font:13px/1.6 ui-monospace,monospace;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--code);color:var(--codeText)}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Mini Compiler</h1><p class="sub">A browser-based compiler pipeline: tokens → AST → semantic checks → TAC → optimization → pseudo-assembly → execution.</p></div><div class="top-actions"><button id="themeBtn" type="button">Toggle theme</button><button id="resetBtn" type="button">Reset example</button><button id="testBtn" type="button">Run self-tests</button></div></header>
+<div class="layout">
+<section class="panel editor-panel"><div class="editor-head"><h2>Source code</h2><select id="exampleSelect" aria-label="Choose example"></select></div>
+<textarea id="source" spellcheck="false" aria-label="Source code"></textarea>
+<div class="toolbar"><button class="primary" id="compileBtn" type="button">Compile</button><button id="clearBtn" type="button">Clear</button><span class="hint">Ctrl + Enter to compile</span></div>
+<div class="footer">Language: a small Pascal-style language. A program is <code>program name; var a, b : int; begin … end.</code> Types: int (32-bit, wraps on overflow) and bool. Statements: <code>x := e;</code> · <code>a[i] := e;</code> · <code>if e then … [else …] end;</code> · <code>while e do … end;</code> · <code>for i := a to b do … end;</code> (or <code>downto</code>; both bounds are evaluated once, and the loop variable cannot be assigned inside the loop) · <code>print(e);</code>. Operators: + - * / mod (integer; / truncates toward zero), = &lt;&gt; &lt; &gt; &lt;= &gt;=, and or not (and/or short-circuit). Comments: <code>// line</code> and <code>{ block }</code>. Arrays: <code>var a : array[10] of int;</code> (size 1 to 10000), zero-filled, 0-indexed, bounds-checked. Reserved words (lowercase): program var begin end if then else while do for to downto array of print int bool true false and or not mod. Not supported: functions, strings, reals, input. This is not a full Pascal compiler.</div></section>
+<section class="panel"><div id="status" class="status">Ready.</div><nav class="tabs" id="tabs" aria-label="Compiler phases"><button data-tab="overview" class="active">Overview</button><button data-tab="tokens">Lexical</button><button data-tab="ast">Syntax / AST</button><button data-tab="semantic">Semantic</button><button data-tab="tac">TAC</button><button data-tab="optimized">Optimized</button><button data-tab="target">Target</button><button data-tab="execution">Execution</button><button data-tab="dfa">DFA Lexer</button><button data-tab="firstfollow">FIRST/FOLLOW</button><button data-tab="ll1">LL(1)</button><button data-tab="lr0">LR(0) Items</button><button data-tab="slr">SLR(1)</button><button data-tab="clr1">CLR(1)</button><button data-tab="lalr1">LALR(1)</button><button data-tab="opprec">Op-Precedence</button></nav><div id="output" class="output"><div class="empty">Compile the example to inspect each compiler phase.</div></div></section>
+</div>
+</main>
+<script>
+'use strict';
+const SAMPLES={
+'Demo':`program demo;
+var x, y : int;
+var ok : bool;
+begin
+  x := 5;
+  y := x * 2 + 3;
+  while x > 0 do
+    x := x - 1;
+  end;
+  if y > 10 then
+    print(y);
+  else
+    print(0);
+  end;
+end.`,
+'Shopping':`program shopping;
+var price, discount, amount, finalPrice, category : int;
+begin
+  price := 2000;
+  discount := 10;
+  amount := price - (price * discount / 100);
+  finalPrice := amount + 50;
+  if finalPrice > 1500 then
+    category := 1;
+  else
+    category := 2;
+  end;
+  print(category);
+end.`,
+'Arithmetic':`program arithmetic;
+var a, b, sum, quot, rem, neg : int;
+begin
+  a := 12;
+  b := 5;
+  sum := a + b;
+  quot := a / b;
+  rem := a mod b;
+  neg := -a + b * 2;
+  print(neg);
+end.`,
+'While':`program squares;
+var n, total : int;
+begin
+  n := 1;
+  total := 0;
+  while n <= 5 do
+    total := total + n * n;
+    n := n + 1;
+  end;
+  print(total);
+end.`,
+'For loop':`program forloop;
+var i, sum : int;
+begin
+  sum := 0;
+  for i := 1 to 10 do
+    sum := sum + i;
+  end;
+  print(sum);
+  for i := 3 downto 1 do
+    print(i);
+  end;
+end.`,
+'Arrays':`program arrays;
+var a : array[5] of int;
+var i, total : int;
+begin
+  for i := 0 to 4 do
+    a[i] := i * i;
+  end;
+  total := 0;
+  for i := 0 to 4 do
+    total := total + a[i];
+  end;
+  print(total);
+end.`,
+'Student':`program student;
+var math, science, english, total, average, passed : int;
+var ok : bool;
+begin
+  math := 78;
+  science := 85;
+  english := 69;
+  total := math + science + english;
+  average := total / 3;
+  ok := average >= 60 and math >= 50 and english >= 50;
+  if ok then
+    passed := 1;
+  else
+    passed := 0;
+  end;
+  print(passed);
+end.`,
+'Optimization demo':`program optimize;
+var w, h, area, unused : int;
+begin
+  w := 3 * 4;
+  h := w + 8 / 2;
+  area := w * h;
+  unused := 10 - 2;
+  if true then
+    area := area + 0;
+  end;
+  print(area);
+end.`,
+'Semantic errors':`program errors;
+var x : int;
+var x : bool;
+var flag : bool;
+begin
+  x := true;
+  y := x + 1;
+  flag := 5;
+  if x then
+    print(x / 0);
+  end;
+end.`,
+'Syntax errors':`program broken;
+var x : int;
+begin
+  x := 10
+  if x > then
+    x := 2;
+  end;
+end.`
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEYWORDS=new Set(['program','var','begin','end','if','then','else','while','do','for','to','downto','array','of','print','int','bool','true','false']);
+const WORD_OPS=new Set(['and','or','not','mod']);
+const TYPES=new Set(['int','bool']);
+const PRECEDENCE=[['or'],['and'],['=','<>'],['<','>','<=','>='],['+','-'],['*','/','mod']];
+// Source operators are mapped to the symbols used by the intermediate code and the interpreters.
+const OPMAP={'and':'&&','or':'||','=':'==','<>':'!=','mod':'%','not':'!'};
+const INT_MAX=2147483647,MAX_ARRAY=10000,MAX_STEPS=1000000;
+let result=null,currentTab='overview';
+
+class CompileError extends Error{constructor(type,message,line,column){super(message);this.type=type;this.line=line;this.column=column;}}
+
+/* Shared value helpers. Every phase (constant folding, AST interpreter, TAC interpreter) uses these, so their results agree. */
+function fitValue(v,t){v=Number(v);return t==='bool'?(v?1:0):Math.trunc(v)|0;}
+const isNum=s=>s!==undefined&&s!==null&&/^-?\d+$/.test(String(s));
+function calculate(op,a,b){
+ a=Number(a);b=Number(b);let v;
+ switch(op){
+  case'+':v=(a+b)|0;break;
+  case'-':v=(a-b)|0;break;
+  case'*':v=Math.imul(a,b);break;
+  case'/':if(b===0)return null;v=Math.trunc(a/b)|0;break;
+  case'%':if(b===0)return null;v=(a%b)|0;break;
+  case'<':v=+(a<b);break;case'>':v=+(a>b);break;case'<=':v=+(a<=b);break;case'>=':v=+(a>=b);break;
+  case'==':v=+(a===b);break;case'!=':v=+(a!==b);break;
+  case'&&':v=+(!!a&&!!b);break;case'||':v=+(!!a||!!b);break;
+  default:return null;
+ }
+ return String(v);
+}
+// One constant evaluator for the whole compiler. Returns null when the value is not known at compile time.
+function constValue(n){
+ if(!n)return null;
+ switch(n.type){
+  case'NumberLiteral':return Number(n.value);
+  case'BoolLiteral':return n.value==='true'?1:0;
+  case'UnaryExpression':{const a=constValue(n.argument);if(a===null)return null;return n.operator==='-'?(-a)|0:n.operator==='!'?Number(!a):a;}
+  case'BinaryExpression':{
+   const a=constValue(n.left),b=constValue(n.right);
+   if(a===null||b===null)return null;
+   const v=calculate(n.operator,a,b);
+   return v===null?null:Number(v);
+  }
+  default:return null;
+ }
+}
+// Can control reach the end of this statement? A while loop whose condition is constant true never exits.
+function fallsThrough(n){
+ switch(n.type){
+  case'BlockStatement':return n.body.every(fallsThrough);
+  case'IfStatement':{const v=constValue(n.test);if(v!==null)return v?fallsThrough(n.consequent):(n.alternate?fallsThrough(n.alternate):true);return !n.alternate||fallsThrough(n.consequent)||fallsThrough(n.alternate);}
+  case'WhileStatement':{const v=constValue(n.test);return v===null||v===0;}
+  default:return true;
+ }
+}
+
+/* 1. Lexical analysis */
+function lex(source){
+ const tokens=[],errors=[];let i=0,line=1,col=1;const n=source.length;
+ const adv=k=>{for(let j=0;j<k&&i<n;j++){if(source[i]==='\n'){line++;col=1;}else col++;i++;}};
+ const push=(kind,value,l,c)=>tokens.push({kind,value,line:l,column:c});
+ const err=(msg,l,c)=>errors.push(new CompileError('Lexical error',msg,l,c));
+ while(i<n){
+  const l=line,c=col,ch=source[i];
+  if(/\s/.test(ch)){adv(1);continue;}
+  if(source.startsWith('//',i)){while(i<n&&source[i]!=='\n')adv(1);continue;}
+  if(ch==='{'){adv(1);let closed=false;while(i<n){if(source[i]==='}'){adv(1);closed=true;break;}adv(1);}if(!closed)err("Unterminated comment: missing '}'.",l,c);continue;}
+  if(/[A-Za-z_]/.test(ch)){let s='';while(i<n&&/[A-Za-z0-9_]/.test(source[i])){s+=source[i];adv(1);}push(KEYWORDS.has(s)?'KEYWORD':WORD_OPS.has(s)?'OPERATOR':'IDENTIFIER',s,l,c);continue;}
+  if(/[0-9]/.test(ch)){
+   let s='';while(i<n&&/[0-9]/.test(source[i])){s+=source[i];adv(1);}
+   if(i<n&&/[A-Za-z_]/.test(source[i])){while(i<n&&/[A-Za-z0-9_]/.test(source[i])){s+=source[i];adv(1);}err(`Malformed number '${s}'.`,l,c);continue;}
+   if(Number(s)>INT_MAX){err(`Integer literal '${s}' is out of range for a 32-bit int.`,l,c);continue;}
+   push('NUMBER',s,l,c);continue;
+  }
+  if([':=','<=','>=','<>'].includes(source.substr(i,2))){push('OPERATOR',source.substr(i,2),l,c);adv(2);continue;}
+  if('+-*/=<>'.includes(ch)){push('OPERATOR',ch,l,c);adv(1);continue;}
+  if('()[];,:.'.includes(ch)){push('PUNCTUATION',ch,l,c);adv(1);continue;}
+  err(`Unexpected character '${ch}'.`,l,c);adv(1);
+ }
+ tokens.push({kind:'EOF',value:'<EOF>',line,column:col});
+ return{tokens,errors};
+}
+
+/* 2. Syntax analysis (recursive descent).
+   program NAME; { var a, b : type; } begin { statement } end.
+   statement: x := e; | if e then ... [else ...] end; | while e do ... end; | print(e); */
+function parse(tokens){
+ let p=0;
+ const peek=()=>tokens[p];
+ const take=()=>{const t=tokens[p];if(p<tokens.length-1)p++;return t;};
+ const is=v=>peek().value===v&&peek().kind!=='IDENTIFIER'&&peek().kind!=='NUMBER';
+ const isOp=(...vs)=>peek().kind==='OPERATOR'&&vs.includes(peek().value);
+ const at=t=>({line:t.line,column:t.column});
+ const fail=(msg,t=peek())=>{throw new CompileError('Syntax error',msg,t.line,t.column);};
+ const describe=t=>t.kind==='EOF'?'end of file':t.value;
+ function expect(v){if(!is(v))fail(`Expected '${v}' but found '${describe(peek())}'.`);return take();}
+ const nameOf=(t,what)=>{if(t.kind==='IDENTIFIER')return t;fail(KEYWORDS.has(t.value)||WORD_OPS.has(t.value)?`'${t.value}' is a reserved word and cannot be used as ${what}.`:`Expected ${what}.`,t);};
+ function parsePrimary(){
+  const t=take();
+  if(t.kind==='NUMBER')return{type:'NumberLiteral',value:t.value,...at(t)};
+  if(t.kind==='KEYWORD'&&(t.value==='true'||t.value==='false'))return{type:'BoolLiteral',value:t.value,...at(t)};
+  if(t.kind==='IDENTIFIER'){if(is('[')){take();const index=parseExpression();expect(']');return{type:'IndexExpression',name:t.value,index,...at(t)};}return{type:'Identifier',name:t.value,...at(t)};}
+  if(t.kind==='PUNCTUATION'&&t.value==='('){const e=parseExpression();expect(')');return e;}
+  fail(t.kind==='EOF'?'Expected an expression but reached end of file.':`Unexpected '${t.value}' in expression.`,t);
+ }
+ function parseUnary(){
+  if(isOp('-','+','not')){const op=take();return{type:'UnaryExpression',operator:OPMAP[op.value]||op.value,srcOp:op.value,argument:parseUnary(),...at(op)};}
+  return parsePrimary();
+ }
+ function parseBinary(level=0){
+  if(level===PRECEDENCE.length)return parseUnary();
+  let left=parseBinary(level+1);
+  while(isOp(...PRECEDENCE[level])){const op=take();const right=parseBinary(level+1);left={type:'BinaryExpression',operator:OPMAP[op.value]||op.value,srcOp:op.value,left,right,...at(op)};}
+  return left;
+ }
+ function parseExpression(){return parseBinary();}
+ // A statement list ends at 'end' or 'else'; the caller consumes that keyword.
+ function parseList(label){
+  const t=peek(),body=[];
+  while(!is('end')&&!is('else')){if(peek().kind==='EOF')fail("Missing 'end' before end of file.");body.push(parseStatement());}
+  return{type:'BlockStatement',label,body,...at(t)};
+ }
+ function parseStatement(){
+  const t=peek();
+  if(is('if')){
+   take();const test=parseExpression();expect('then');
+   const consequent=parseList('Then branch');let alternate=null;
+   if(is('else')){take();alternate=parseList('Else branch');}
+   expect('end');expect(';');
+   return{type:'IfStatement',test,consequent,alternate,...at(t)};
+  }
+  if(is('while')){take();const test=parseExpression();expect('do');const body=parseList('Loop body');expect('end');expect(';');return{type:'WhileStatement',test,body,...at(t)};}
+  if(is('for')){take();const v=nameOf(take(),'a loop variable name');expect(':=');const from=parseExpression();const down=is('downto');if(!down&&!is('to'))fail(`Expected 'to' or 'downto' but found '${describe(peek())}'.`);take();const to=parseExpression();expect('do');const body=parseList('Loop body');expect('end');expect(';');return{type:'ForStatement',name:v.value,from,to,down,body,...at(t)};}
+  if(is('print')){take();expect('(');const argument=parseExpression();expect(')');expect(';');return{type:'PrintStatement',argument,...at(t)};}
+  if(t.kind==='IDENTIFIER'){take();let index=null;if(is('[')){take();index=parseExpression();expect(']');}expect(':=');const right=parseExpression();expect(';');return{type:'AssignmentStatement',name:t.value,index,right,...at(t)};}
+  if(is(';')){take();return{type:'EmptyStatement',...at(t)};}
+  fail(`Unexpected '${describe(t)}' at the start of a statement.`,t);
+ }
+ const first=peek();
+ expect('program');
+ const nameTok=take();
+ if(nameTok.kind!=='IDENTIFIER')fail("Expected a program name after 'program'.",nameTok);
+ expect(';');
+ const body=[];
+ while(is('var')){
+  const kw=take(),ids=[];
+  do{ids.push(nameOf(take(),'a variable name'));}while(is(',')&&take());
+  expect(':');
+  let size=0;
+  if(is('array')){take();expect('[');const sz=take();if(sz.kind!=='NUMBER'||Number(sz.value)<1||Number(sz.value)>MAX_ARRAY)fail(`Array size must be an integer literal from 1 to ${MAX_ARRAY}.`,sz);size=Number(sz.value);expect(']');expect('of');}
+  const ty=take();
+  if(!(ty.kind==='KEYWORD'&&TYPES.has(ty.value)))fail(`Expected a type (int or bool) but found '${describe(ty)}'.`,ty);
+  expect(';');
+  const decls=ids.map(id=>({type:'VariableDeclaration',dataType:ty.value,name:id.value,...(size?{size}:{}),...at(id)}));
+  body.push(decls.length===1?decls[0]:{type:'DeclarationGroup',declarations:decls,...at(kw)});
+ }
+ const begin=expect('begin');
+ const stmts=parseList('Program body');
+ body.push(...stmts.body);
+ expect('end');expect('.');
+ if(peek().kind!=='EOF')fail("Unexpected code after the final 'end.'.");
+ return{type:'Program',name:nameTok.value,body:{type:'BlockStatement',label:'Program body',body,...at(begin)},...at(first)};
+}
+
+function children(n){
+ switch(n.type){
+  case'Program':return[n.body];
+  case'BlockStatement':return n.body;
+  case'DeclarationGroup':return n.declarations;
+  case'AssignmentStatement':return n.index?[n.index,n.right]:[n.right];
+  case'ForStatement':return[n.from,n.to,n.body];
+  case'IndexExpression':return[n.index];
+  case'IfStatement':return[n.test,n.consequent,...(n.alternate?[n.alternate]:[])];
+  case'WhileStatement':return[n.test,n.body];
+  case'PrintStatement':return[n.argument];
+  case'BinaryExpression':return[n.left,n.right];
+  case'UnaryExpression':return[n.argument];
+  default:return[];
+ }
+}
+function nodeLabel(n){
+ switch(n.type){
+  case'Program':return`Program: ${n.name}`;
+  case'BlockStatement':return n.label||'Block';
+  case'DeclarationGroup':return'Declaration group';
+  case'VariableDeclaration':return`var ${n.name} : ${n.size?`array[${n.size}] of `:''}${n.dataType}`;
+  case'IndexExpression':return`Index: ${n.name}[ ]`;
+  case'ForStatement':return`For ${n.name} ${n.down?'downto':'to'}`;
+  case'NumberLiteral':return`Number: ${n.value}`;
+  case'BoolLiteral':return`Bool: ${n.value}`;
+  case'Identifier':return`Identifier: ${n.name}`;
+  case'BinaryExpression':return`Binary: ${n.srcOp||n.operator}`;
+  case'UnaryExpression':return`Unary: ${n.srcOp||n.operator}`;
+  case'AssignmentStatement':return`Assignment: ${n.name}${n.index?'[ ]':''} :=`;
+  case'IfStatement':return'If statement';
+  case'WhileStatement':return'While statement';
+  case'PrintStatement':return'Print';
+  case'EmptyStatement':return'Empty statement';
+  default:return n.type;
+ }
+}
+function renderTree(n){return `<ul><li><span class="tree-node">${esc(nodeLabel(n))}</span>${children(n).map(renderTree).join('')}</li></ul>`;}
+
+/* 3. Semantic analysis */
+function analyze(ast){
+ const scopes=[new Map()],symbols=[],errors=[],warnings=[],nameCounts=new Map();
+ let initialized=new Set();
+ const loopVars=new Set();
+ const lookup=name=>{for(let i=scopes.length-1;i>=0;i--)if(scopes[i].has(name))return scopes[i].get(name);return null;};
+ const err=(type,msg,n)=>errors.push(new CompileError(type,msg,n.line,n.column||1));
+ const known=(a,b)=>a!=='error'&&b!=='error';
+ function checkRange(n,s){const cv=constValue(n.index);if(cv!==null&&(cv<0||cv>=s.size))err('Semantic error',`Array index ${cv} is out of range for '${n.name}' (size ${s.size}).`,n);}
+ function expr(n){const t=expr0(n);n.resultType=t;return t;}
+ function expr0(n){
+  switch(n.type){
+   case'NumberLiteral':return'int';
+   case'BoolLiteral':return'bool';
+   case'IndexExpression':{
+    const s=lookup(n.name),it=expr(n.index);
+    if(it!=='error'&&it!=='int')err('Type error',`Array index must be int but found ${it}.`,n.index);
+    if(!s){err('Semantic error',`Variable '${n.name}' is not declared.`,n);return'error';}
+    if(!s.size){err('Semantic error',`'${n.name}' is not an array.`,n);return'error';}
+    n.tacName=s.tacName;n.size=s.size;checkRange(n,s);return s.dataType;
+   }
+   case'Identifier':{
+    const s=lookup(n.name);
+    if(!s){err('Semantic error',`Variable '${n.name}' is not declared.`,n);return'error';}
+    n.tacName=s.tacName;
+    if(s.size){err('Semantic error',`Array '${n.name}' must be used with an index.`,n);return'error';}
+    if(!initialized.has(s.id))err('Semantic error',`Variable '${n.name}' may be used before it is initialized.`,n);
+    return s.dataType;
+   }
+   case'UnaryExpression':{
+    const t=expr(n.argument),want=n.operator==='!'?'bool':'int';
+    if(t!=='error'&&t!==want)err('Type error',`Operator '${n.srcOp}' needs a ${want} operand but found ${t}.`,n);
+    return want;
+   }
+   case'BinaryExpression':{
+    const a=expr(n.left),b=expr(n.right),op=n.operator,src=n.srcOp;
+    if(['+','-','*','/','%'].includes(op)||['<','>','<=','>='].includes(op)){
+     if((op==='/'||op==='%')&&n.right.type==='NumberLiteral'&&Number(n.right.value)===0)err('Semantic error','Division or modulo by zero.',n);
+     if(known(a,b)&&(a!=='int'||b!=='int'))err('Type error',`Operator '${src}' needs int operands but found ${a} and ${b}.`,n);
+     return['+','-','*','/','%'].includes(op)?'int':'bool';
+    }
+    if(op==='=='||op==='!='){if(known(a,b)&&a!==b)err('Type error',`Operator '${src}' cannot compare ${a} with ${b}.`,n);return'bool';}
+    if(known(a,b)&&(a!=='bool'||b!=='bool'))err('Type error',`Operator '${src}' needs bool operands but found ${a} and ${b}.`,n);
+    return'bool';
+   }
+   default:return'error';
+  }
+ }
+ // Each declaration gets a unique TAC name. Names like t1 are renamed so they cannot clash with temporaries.
+ function declare(n){
+  const scope=scopes[scopes.length-1];
+  if(scope.has(n.name)){err('Semantic error',`Variable '${n.name}' is already declared.`,n);return;}
+  const count=(nameCounts.get(n.name)||0)+1;nameCounts.set(n.name,count);
+  let tacName=count===1?n.name:`${n.name}.${count-1}`;
+  if(/^t\d+$/.test(tacName))tacName+='_';
+  const sym={id:symbols.length+1,name:n.name,dataType:n.dataType,size:n.size,scope:scopes.length-1,line:n.line,tacName,initialized:false};
+  scope.set(n.name,sym);symbols.push(sym);n.tacName=tacName;if(n.size)initialized.add(sym.id);
+ }
+ function cond(test,kw){const t=expr(test);if(t!=='error'&&t!=='bool')err('Type error',`The condition of '${kw}' must be bool but found ${t}.`,test);}
+ function stmt(n){
+  switch(n.type){
+   case'Program':stmt(n.body);break;
+   case'BlockStatement':scopes.push(new Map());n.body.forEach(stmt);scopes.pop();break;
+   case'DeclarationGroup':n.declarations.forEach(stmt);break;
+   case'VariableDeclaration':declare(n);break;
+   case'AssignmentStatement':{
+    const sym=lookup(n.name);
+    if(n.index){const it=expr(n.index);if(it!=='error'&&it!=='int')err('Type error',`Array index must be int but found ${it}.`,n.index);}
+    const t=expr(n.right);
+    if(!sym){err('Semantic error',`Cannot assign to undeclared variable '${n.name}'.`,n);break;}
+    if(n.index){if(!sym.size){err('Semantic error',`'${n.name}' is not an array.`,n);break;}checkRange(n,sym);n.size=sym.size;}
+    else if(sym.size){err('Semantic error',`Array '${n.name}' must be assigned one element at a time, as ${n.name}[i] := ...`,n);break;}
+    else if(loopVars.has(n.name))err('Semantic error',`Cannot assign to loop variable '${n.name}' inside its for loop.`,n);
+    n.targetType=sym.dataType;n.targetTacName=sym.tacName;
+    if(known(sym.dataType,t)&&sym.dataType!==t)err('Type error',`Cannot assign a ${t} value to ${sym.dataType} variable '${n.name}'.`,n);
+    initialized.add(sym.id);sym.initialized=true;
+    break;
+   }
+   case'IfStatement':{
+    cond(n.test,'if');
+    const known0=constValue(n.test);
+    // Both branches are checked, so errors in dead code are still reported.
+    const before=new Set(initialized);
+    stmt(n.consequent);
+    const thenSet=new Set(initialized);
+    initialized=new Set(before);
+    if(n.alternate)stmt(n.alternate);
+    const elseSet=new Set(initialized);
+    if(known0!==null)initialized=known0?thenSet:(n.alternate?elseSet:before);
+    else initialized=n.alternate?new Set([...thenSet].filter(x=>elseSet.has(x))):before;
+    break;
+   }
+   case'WhileStatement':{cond(n.test,'while');const before=new Set(initialized);stmt(n.body);initialized=before;break;}
+   case'ForStatement':{
+    // Both bounds are evaluated once, before the loop variable is assigned.
+    const sym=lookup(n.name),f=expr(n.from),e=expr(n.to);
+    if(!sym)err('Semantic error',`Loop variable '${n.name}' is not declared.`,n);
+    else if(sym.size||sym.dataType!=='int')err('Type error',`Loop variable '${n.name}' must be an int variable.`,n);
+    else{n.targetTacName=sym.tacName;if(loopVars.has(n.name))err('Semantic error',`Loop variable '${n.name}' is already used by an enclosing for loop.`,n);}
+    for(const [x,t] of [[n.from,f],[n.to,e]])if(t!=='error'&&t!=='int')err('Type error',`The bounds of 'for' must be int but found ${t}.`,x);
+    if(sym)initialized.add(sym.id);
+    const added=!loopVars.has(n.name);loopVars.add(n.name);
+    const before=new Set(initialized);stmt(n.body);initialized=before;
+    if(added)loopVars.delete(n.name);
+    break;
+   }
+   case'PrintStatement':expr(n.argument);break;
+  }
+ }
+ stmt(ast);
+ for(const sym of symbols)sym.initialized=initialized.has(sym.id);
+ return{symbols,errors,warnings};
+}
+
+/* Removes statements that can never run, at the AST level. */
+function pruneUnreachable(ast,logs=[]){
+ function visit(b){
+  const out=[];let stopped=false;
+  for(const x of b.body){
+   if(stopped){logs.push(`Removed unreachable statement at line ${x.line}.`);continue;}
+   out.push(x);visitStmt(x);
+   if(!fallsThrough(x))stopped=true;
+  }
+  b.body=out;
+ }
+ function visitStmt(x){
+  if(x.type==='BlockStatement')visit(x);
+  else if(x.type==='IfStatement'){visitStmt(x.consequent);if(x.alternate)visitStmt(x.alternate);}
+  else if(x.type==='WhileStatement'||x.type==='ForStatement')visitStmt(x.body);
+ }
+ visit(ast.body);
+ return logs;
+}
+
+/* 4. Three-address code (operators use the symbols && || == != % internally) */
+function generateTAC(ast){
+ const code=[];let temp=0,label=0;
+ const T=()=>`t${++temp}`,L=()=>`.L${++label}`;
+ function ex(n){
+  switch(n.type){
+   case'NumberLiteral':return n.value;
+   case'BoolLiteral':return n.value==='true'?'1':'0';
+   case'Identifier':return n.tacName||n.name;
+   case'IndexExpression':{const ix=ex(n.index),r=T();code.push({op:'aload',arr:n.tacName,b:ix,r,size:n.size});return r;}
+   case'UnaryExpression':{const a=ex(n.argument),r=T();code.push({op:'u'+n.operator,a,r,temp:true});return r;}
+   case'BinaryExpression':{
+    if(n.operator==='&&'){
+     const r=T(),no=L(),end=L();const a=ex(n.left);
+     code.push({op:'ifFalse',a,l:no});
+     const b=ex(n.right);
+     code.push({op:'ifFalse',a:b,l:no},{op:'=',a:'1',r,temp:true},{op:'goto',l:end},{op:'label',l:no},{op:'=',a:'0',r,temp:true},{op:'label',l:end});
+     return r;
+    }
+    if(n.operator==='||'){
+     const r=T(),right=L(),no=L(),end=L();const a=ex(n.left);
+     code.push({op:'ifFalse',a,l:right},{op:'=',a:'1',r,temp:true},{op:'goto',l:end},{op:'label',l:right});
+     const b=ex(n.right);
+     code.push({op:'ifFalse',a:b,l:no},{op:'=',a:'1',r,temp:true},{op:'goto',l:end},{op:'label',l:no},{op:'=',a:'0',r,temp:true},{op:'label',l:end});
+     return r;
+    }
+    const a=ex(n.left),b=ex(n.right),r=T();
+    code.push({op:n.operator,a,b,r,temp:true});
+    return r;
+   }
+   default:return'0';
+  }
+ }
+ function st(n){
+  switch(n.type){
+   case'Program':st(n.body);break;
+   case'BlockStatement':n.body.forEach(st);break;
+   case'DeclarationGroup':case'VariableDeclaration':break;
+   case'ForStatement':{
+    const lt=n.targetTacName,a=ex(n.from),b=ex(n.to),bt=T();
+    code.push({op:'=',a:b,r:bt,temp:true,to:'int'},{op:'=',a,r:lt,to:'int'});
+    const start=L(),inc=L(),end=L(),c1=T(),c2=T();
+    code.push({op:'label',l:start},{op:n.down?'>=':'<=',a:lt,b:bt,r:c1,temp:true},{op:'ifFalse',a:c1,l:end});
+    st(n.body);
+    code.push({op:'==',a:lt,b:bt,r:c2,temp:true},{op:'ifFalse',a:c2,l:inc},{op:'goto',l:end},{op:'label',l:inc},{op:n.down?'-':'+',a:lt,b:'1',r:lt,to:'int'},{op:'goto',l:start},{op:'label',l:end});
+    break;
+   }
+   case'AssignmentStatement':{if(n.index){const ix=ex(n.index),v=ex(n.right);code.push({op:'astore',arr:n.targetTacName,b:ix,a:v,size:n.size,to:n.targetType});break;}const a=ex(n.right);code.push({op:'=',a,r:n.targetTacName||n.name,to:n.targetType});break;}
+   case'PrintStatement':{const a=ex(n.argument);code.push({op:'print',a,bool:n.argument.resultType==='bool'});break;}
+   case'IfStatement':{
+    const c=ex(n.test),elseL=L(),endL=n.alternate?L():elseL;
+    code.push({op:'ifFalse',a:c,l:elseL});
+    st(n.consequent);
+    if(n.alternate){code.push({op:'goto',l:endL},{op:'label',l:elseL});st(n.alternate);code.push({op:'label',l:endL});}
+    else code.push({op:'label',l:elseL});
+    break;
+   }
+   case'WhileStatement':{
+    const start=L(),end=L();
+    code.push({op:'label',l:start});
+    const c=ex(n.test);
+    code.push({op:'ifFalse',a:c,l:end});
+    st(n.body);
+    code.push({op:'goto',l:start},{op:'label',l:end});
+    break;
+   }
+   case'EmptyStatement':break;
+  }
+ }
+ st(ast);
+ return code;
+}
+
+/* Removes TAC that no path from the entry point can reach. */
+function removeUnreachableTAC(code,logs){
+ const labels=new Map();
+ code.forEach((x,i)=>{if(x.op==='label')labels.set(x.l,i);});
+ const seen=new Set(),todo=[0];
+ while(todo.length){
+  const pc=todo.pop();
+  if(!Number.isInteger(pc)||pc<0||pc>=code.length||seen.has(pc))continue;
+  seen.add(pc);
+  const x=code[pc];
+  if(x.op==='goto'){todo.push(labels.get(x.l));continue;}
+  if(x.op==='ifFalse'){todo.push(labels.get(x.l),pc+1);continue;}
+  todo.push(pc+1);
+ }
+ const out=code.filter((_,i)=>seen.has(i));
+ if(out.length<code.length)logs.push(`Control-flow analysis removed ${code.length-out.length} unreachable TAC instruction(s).`);
+ return out;
+}
+
+/* 5. Optimization */
+function optimize(input){
+ let code=input.map(x=>({...x})),logs=[],changed=true,passes=0;
+ const keyOf=i=>[i.op,i.a,i.b].join('|');
+ while(changed&&passes++<8){
+  changed=false;
+  const constants=new Map(),exprs=new Map(),out=[];
+  for(const original of code){
+   const i={...original};
+   // 1. Substitute known constants.
+   for(const f of['a','b'])if(typeof i[f]==='string'&&constants.has(i[f])){i[f]=constants.get(i[f]);logs.push(`Constant propagation: ${original[f]} → ${i[f]}.`);changed=true;}
+   // 2. Simplify constant branches.
+   if(i.op==='ifFalse'&&isNum(i.a)){
+    if(Number(i.a)!==0){i.op='nop';logs.push('Removed branch with constant-true condition.');}
+    else{i.op='goto';delete i.a;logs.push('Converted constant-false branch to a jump.');}
+    changed=true;
+   }
+   if(i.op==='nop')continue;
+   // 3. Control flow: facts do not survive labels, jumps or branches.
+   if(['label','goto','ifFalse'].includes(i.op)){out.push(i);constants.clear();exprs.clear();continue;}
+   // 4. Folding and simplification.
+   if(i.op==='='&&i.to&&isNum(i.a)){
+    const v=String(fitValue(i.a,i.to));
+    if(v!==i.a){i.a=v;changed=true;}
+   }
+   else if(i.op[0]==='u'&&isNum(i.a)){
+    i.a=i.op==='u-'?String((-Number(i.a))|0):i.op==='u!'?String(Number(!Number(i.a))):i.a;
+    i.op='=';changed=true;
+   }
+   else if(i.b!==undefined&&isNum(i.a)&&isNum(i.b)){
+    const v=calculate(i.op,i.a,i.b);
+    if(v!==null){i.op='=';i.a=v;delete i.b;changed=true;logs.push(`Constant folded ${i.r} to ${v}.`);}
+   }
+   else if(i.b!==undefined){
+    const ident=(i.op==='+'&&i.b==='0')?i.a:(i.op==='+'&&i.a==='0')?i.b:(i.op==='-'&&i.b==='0')?i.a:(i.op==='*'&&i.b==='1')?i.a:(i.op==='*'&&i.a==='1')?i.b:(i.op==='/'&&i.b==='1')?i.a:undefined;
+    if(ident!==undefined){i.op='=';i.a=ident;delete i.b;changed=true;logs.push(`Identity simplified: ${i.r} = ${ident}.`);}
+    else if(i.op==='*'&&(i.a==='0'||i.b==='0')){i.op='=';i.a='0';delete i.b;changed=true;logs.push(`Zero product simplified: ${i.r} = 0.`);}
+   }
+   // 5. Reuse an identical temporary computation, if its operands have not changed.
+   if(i.temp&&i.op!=='='&&i.b!==undefined){
+    const key=keyOf(i);
+    if(exprs.has(key)){const prior=exprs.get(key).r;i.op='=';i.a=prior;delete i.b;changed=true;logs.push(`Common subexpression reused: ${i.r} = ${prior}.`);}
+   }
+   // 6. Record facts. Writing a name invalidates every fact that mentions it.
+   if(i.r){
+    for(const [key,v] of exprs)if(v.r===i.r||v.a===i.r||v.b===i.r)exprs.delete(key);
+    constants.delete(i.r);
+    if(i.op==='='){if(isNum(i.a))constants.set(i.r,i.a);}
+    else if(i.temp&&i.b!==undefined)exprs.set(keyOf(i),{r:i.r,a:i.a,b:i.b});
+   }
+   out.push(i);
+  }
+  code=out;
+ }
+ code=removeUnreachableTAC(code,logs);
+ // Remove temporaries nobody reads. Repeat, because removing one can leave another unused. Source variables are never removed.
+ let again=true,removed=0;
+ while(again){
+  again=false;
+  const used=new Set();
+  for(const i of code){if(i.a!==undefined&&i.a!==null)used.add(String(i.a));if(i.b!==undefined)used.add(String(i.b));}
+  const before=code.length;
+  // A division or modulo that could trap at run time is kept even when its result is unused, so the error is not optimized away.
+  const mayTrap=i=>(i.op==='/'||i.op==='%')&&!(isNum(i.b)&&Number(i.b)!==0);
+  code=code.filter(i=>!(i.temp&&!used.has(i.r)&&!mayTrap(i)));
+  if(code.length<before){removed+=before-code.length;again=true;}
+ }
+ if(removed)logs.push(`Removed ${removed} unused temporary instruction(s).`);
+ return{code,logs:[...new Set(logs)],passes};
+}
+
+function formatTAC(i){
+ if(i.op==='label')return`${i.l}:`;
+ if(i.op==='goto')return`    goto ${i.l}`;
+ if(i.op==='ifFalse')return`    ifFalse ${i.a} goto ${i.l}`;
+ if(i.op==='print')return`    print ${i.a}`;
+ if(i.op==='aload')return`    ${i.r} = ${i.arr}[${i.b}]`;
+ if(i.op==='astore')return`    ${i.arr}[${i.b}] = ${i.a}`;
+ if(i.op==='=')return`    ${i.r} = ${i.a}`;
+ if(i.op.startsWith('u'))return`    ${i.r} = ${i.op.slice(1)}${i.a}`;
+ return`    ${i.r} = ${i.a} ${i.op} ${i.b}`;
+}
+
+function targetCode(code){
+ const names=new Set();
+ for(const i of code)if(i.r)names.add(i.r);
+ const arrs=new Map();for(const i of code)if(i.arr)arrs.set(i.arr,i.size);
+ const lines=['; Educational pseudo-assembly (not native machine code)','.data',...[...names].map(n=>`  ${n}: .word 0`),...[...arrs].map(([n,z])=>`  ${n}: .space ${z}`),'.text','main:'];
+ const ops={'+':'ADD','-':'SUB','*':'MUL','/':'DIV','%':'MOD'};
+ const jumps={'<':'JLT','>':'JGT','<=':'JLE','>=':'JGE','==':'JEQ','!=':'JNE'};
+ let k=0;
+ for(const i of code){
+  if(i.op==='label')lines.push(`${i.l}:`);
+  else if(i.op==='goto')lines.push(`    JMP ${i.l}`);
+  else if(i.op==='ifFalse')lines.push(`    MOV R1, ${i.a}`,'    CMP R1, 0',`    JE ${i.l}`);
+  else if(i.op==='print')lines.push(`    MOV R1, ${i.a}`,`    ${i.bool?'OUT_BOOL':'OUT'} R1`);
+  else if(i.op==='aload')lines.push(`    MOV R2, ${i.b}`,`    LOAD R1, ${i.arr}[R2]`,`    MOV ${i.r}, R1`);
+  else if(i.op==='astore')lines.push(`    MOV R2, ${i.b}`,`    MOV R1, ${i.a}`,`    STORE ${i.arr}[R2], R1`);
+  else if(i.op==='=')lines.push(`    MOV R1, ${i.a}`,`    MOV ${i.r}, R1`);
+  else if(i.op.startsWith('u')){
+   if(i.op==='u+')lines.push(`    MOV R1, ${i.a}`);
+   else if(i.op==='u-')lines.push('    MOV R1, 0',`    SUB R1, ${i.a}`);
+   else{const t=`.N${++k}`,e=`.N${k}e`;lines.push(`    MOV R1, ${i.a}`,'    CMP R1, 0',`    JE ${t}`,'    MOV R1, 0',`    JMP ${e}`,`${t}:`,'    MOV R1, 1',`${e}:`);}
+   lines.push(`    MOV ${i.r}, R1`);
+  }
+  else if(jumps[i.op]){const t=`.C${++k}`,e=`.C${k}e`;lines.push(`    MOV R1, ${i.a}`,`    CMP R1, ${i.b}`,`    ${jumps[i.op]} ${t}`,'    MOV R1, 0',`    JMP ${e}`,`${t}:`,'    MOV R1, 1',`${e}:`,`    MOV ${i.r}, R1`);}
+  else lines.push(`    MOV R1, ${i.a}`,`    ${ops[i.op]||'OP_'+i.op} R1, ${i.b}`,`    MOV ${i.r}, R1`);
+ }
+ lines.push('    HLT');
+ return lines.join('\n');
+}
+
+/* 6. Execution: AST interpreter */
+function execute(ast,maxSteps=MAX_STEPS){
+ const scopes=[new Map()],types=[new Map()],tacNames=[new Map()],output=[];
+ let steps=0,last={vars:[],tac:[],arrs:[]};
+ const tick=()=>{if(++steps>maxSteps)throw Error('Execution step limit exceeded (possible infinite loop).');};
+ const lookup=name=>{for(let i=scopes.length-1;i>=0;i--)if(scopes[i].has(name))return scopes[i].get(name);return undefined;};
+ const assign=(name,value)=>{
+  for(let i=scopes.length-1;i>=0;i--)if(scopes[i].has(name)){scopes[i].set(name,fitValue(value,types[i].get(name)));return;}
+  throw Error(`Runtime error: assignment to unknown '${name}'.`);
+ };
+ const snap=()=>{const vars=[],tac=[],arrs=[];scopes.forEach((s,i)=>{if(i===0)return;for(const [k,v] of s){const t=types[i].get(k);if(Array.isArray(v)){vars.push([k,'['+v.map(x=>t==='bool'?(x?'true':'false'):x).join(', ')+']']);arrs.push([tacNames[i].get(k),v.slice()]);continue;}vars.push([k,v===undefined?'(not assigned)':t==='bool'?(v?'true':'false'):v]);tac.push([tacNames[i].get(k),v]);}});return{vars,tac,arrs};};
+ function ev(n){
+  tick();
+  switch(n.type){
+   case'NumberLiteral':return Number(n.value);
+   case'BoolLiteral':return n.value==='true'?1:0;
+   case'IndexExpression':{const arr=lookup(n.name),ix=ev(n.index);if(ix<0||ix>=arr.length)throw Error(`Runtime error at line ${n.line}: index ${ix} out of bounds for array '${n.name}' (size ${arr.length}).`);return arr[ix];}
+   case'Identifier':{const v=lookup(n.name);if(v===undefined)throw Error(`Runtime error at line ${n.line}: '${n.name}' is not initialized.`);return v;}
+   case'UnaryExpression':{const v=ev(n.argument);return n.operator==='-'?(-v)|0:n.operator==='!'?Number(!v):v;}
+   case'BinaryExpression':{
+    const a=ev(n.left);
+    if(n.operator==='&&')return Number(!!a&&!!ev(n.right));
+    if(n.operator==='||')return Number(!!a||!!ev(n.right));
+    const v=calculate(n.operator,a,ev(n.right));
+    if(v===null)throw Error(`Runtime error at line ${n.line}: division or modulo by zero.`);
+    return Number(v);
+   }
+   default:throw Error('Unsupported expression.');
+  }
+ }
+ function st(n){
+  tick();
+  switch(n.type){
+   case'Program':st(n.body);break;
+   case'BlockStatement':
+    scopes.push(new Map());types.push(new Map());tacNames.push(new Map());
+    for(const x of n.body)st(x);
+    if(scopes.length===2)last=snap();
+    scopes.pop();types.pop();tacNames.pop();
+    break;
+   case'DeclarationGroup':n.declarations.forEach(st);break;
+   case'VariableDeclaration':types.at(-1).set(n.name,n.dataType);tacNames.at(-1).set(n.name,n.tacName);scopes.at(-1).set(n.name,n.size?new Array(n.size).fill(0):undefined);break;
+   case'AssignmentStatement':if(n.index){const arr=lookup(n.name),ix=ev(n.index),v=ev(n.right);if(ix<0||ix>=arr.length)throw Error(`Runtime error at line ${n.line}: index ${ix} out of bounds for array '${n.name}' (size ${arr.length}).`);arr[ix]=fitValue(v,n.targetType);}else assign(n.name,ev(n.right));break;
+   case'PrintStatement':{const v=ev(n.argument);output.push(n.argument.resultType==='bool'?(v?'true':'false'):String(v));break;}
+   case'IfStatement':if(ev(n.test))st(n.consequent);else if(n.alternate)st(n.alternate);break;
+   case'WhileStatement':while(ev(n.test))st(n.body);break;
+   case'ForStatement':{
+    const f=ev(n.from),b=ev(n.to),step=n.down?-1:1;
+    assign(n.name,f);
+    if(n.down?f>=b:f<=b){for(;;){st(n.body);const cur=lookup(n.name);if(cur===b)break;assign(n.name,cur+step);}}
+    break;
+   }
+   case'EmptyStatement':break;
+  }
+ }
+ try{
+  st(ast);
+  return{success:true,steps,output,variables:last.vars,tacVariables:last.tac,tacArrays:last.arrs};
+ }catch(e){
+  const s=snap();
+  return{success:false,errors:[e.message],steps,output,variables:s.vars,tacVariables:s.tac,tacArrays:s.arrs};
+ }
+}
+
+/* 6b. Execution: optimized TAC interpreter */
+function executeTAC(code,maxSteps=MAX_STEPS){
+ const vars=new Map(),labels=new Map(),arrays=new Map(),output=[];
+ code.forEach((x,i)=>{if(x.op==='label')labels.set(x.l,i);});
+ let pc=0,steps=0;
+ const jump=l=>{if(!labels.has(l))throw Error(`Unknown label ${l}.`);return labels.get(l);};
+ const read=x=>{
+  if(x===null||x===undefined)return 0;
+  if(isNum(x))return Number(x);
+  if(!vars.has(x))throw Error(`TAC value '${x}' is undefined.`);
+  return vars.get(x);
+ };
+ try{
+  while(pc<code.length){
+   if(++steps>maxSteps)throw Error('TAC step limit exceeded (possible infinite loop).');
+   const i=code[pc];
+   if(i.op==='label'){pc++;continue;}
+   if(i.op==='goto'){pc=jump(i.l);continue;}
+   if(i.op==='ifFalse'){pc=read(i.a)?pc+1:jump(i.l);continue;}
+   if(i.op==='print'){const v=read(i.a);output.push(i.bool?(v?'true':'false'):String(v));pc++;continue;}
+   if(i.op==='aload'||i.op==='astore'){
+    const ix=read(i.b);
+    if(ix<0||ix>=i.size)throw Error(`Runtime error: index ${ix} out of bounds for array '${i.arr}' (size ${i.size}).`);
+    if(!arrays.has(i.arr))arrays.set(i.arr,new Array(i.size).fill(0));
+    const arr=arrays.get(i.arr);
+    if(i.op==='aload')vars.set(i.r,arr[ix]);else arr[ix]=fitValue(read(i.a),i.to);
+    pc++;continue;
+   }
+   if(i.op==='='){let v=read(i.a);if(i.to)v=fitValue(v,i.to);vars.set(i.r,v);pc++;continue;}
+   if(i.op.startsWith('u')){const a=read(i.a);vars.set(i.r,i.op==='u-'?(-a)|0:i.op==='u!'?Number(!a):a);pc++;continue;}
+   const v=calculate(i.op,read(i.a),read(i.b));
+   if(v===null)throw Error(`Runtime error: division or modulo by zero (${i.op}).`);
+   vars.set(i.r,Number(v));pc++;
+  }
+  return{success:true,steps,output,variables:[...vars.entries()],arrays:[...arrays.entries()]};
+ }catch(e){
+  return{success:false,errors:[e.message],steps,output,variables:[...vars.entries()],arrays:[...arrays.entries()]};
+ }
+}
+
+// Both interpreters must agree on printed output and on the final value of every variable.
+// A step-limit stop means the programs were not fully compared.
+const runKind=x=>{const m=(x.errors||[]).join(' ');if(m.includes('step limit'))return'step-limit';if(m.includes('out of bounds'))return'bounds';if(m.includes('division'))return'arithmetic';if(m.includes('not initialized')||m.includes('undefined'))return'uninitialized';return'other';};
+function compareRuns(a,b){
+ if((!a.success&&runKind(a)==='step-limit')||(!b.success&&runKind(b)==='step-limit'))return'inconclusive';
+ if(a.success&&b.success){
+  if(JSON.stringify(a.output)!==JSON.stringify(b.output))return'mismatch';
+  const tv=new Map(b.variables);
+  for(const [k,v] of a.tacVariables)if(v!==undefined&&tv.get(k)!==v)return'mismatch';
+  const ta=new Map(b.arrays||[]);
+  for(const [k,arr] of a.tacArrays||[]){const o=ta.get(k)||arr.map(()=>0);if(JSON.stringify(o)!==JSON.stringify(arr))return'mismatch';}
+  return'match';
+ }
+ if(!a.success&&!b.success&&runKind(a)===runKind(b))return'match';
+ return'mismatch';
+}
+
+/* The whole pipeline, used by the UI and by the self-tests. */
+function pipeline(src){
+ const lx=lex(src);
+ if(lx.errors.length)return{stage:'lexical',tokens:lx.tokens,errors:lx.errors};
+ let ast;
+ try{ast=parse(lx.tokens);}
+ catch(e){if(!(e instanceof CompileError))throw e;return{stage:'syntax',tokens:lx.tokens,errors:[e]};}
+ const sem=analyze(ast);
+ if(sem.errors.length)return{stage:'semantic',tokens:lx.tokens,ast,semantic:sem,errors:sem.errors};
+ const pruneLogs=pruneUnreachable(ast);
+ const tac=generateTAC(ast);
+ const optimized=optimize(tac);
+ const execution=execute(ast);
+ const tacExecution=executeTAC(optimized.code);
+ return{
+  stage:'ok',tokens:lx.tokens,ast,semantic:sem,tac,optimized,
+  target:targetCode(optimized.code),execution,tacExecution,
+  parity:compareRuns(execution,tacExecution),pruneLogs,errors:[],warnings:sem.warnings
+ };
+}
+
+/* UI */
+function renderIssues(errors,warnings){
+ const all=[...errors.map(e=>({e,kind:'error'})),...warnings.map(e=>({e,kind:'warning'}))];
+ if(!all.length)return'<p class="success">No semantic or compilation issues found.</p>';
+ return all.map(({e,kind})=>`<div class="issue ${kind==='warning'?'warning':''}"><strong>${esc(e.type)}</strong> · Line ${e.line}, column ${e.column}<br>${esc(e.message)}</div>`).join('');
+}
+function table(headers,rows){
+ return`<table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const metric=(label,value)=>`<div class="metric"><span class="muted">${label}</span><strong>${value}</strong></div>`;
+function execText(x){
+ const out=x.output||[],shown=out.slice(0,200).join('\n')+(out.length>200?`\n… ${out.length-200} more line(s)`:'');
+ const vars=x.variables.map(([k,v])=>`  ${k} = ${v}`).join('\n')||'  (none)';
+ return `${x.success?'Program finished.':x.errors.join('\n')}\nSteps: ${x.steps}\nOutput${x.success?'':' before the error'}:\n${shown||'  (none)'}\nFinal variables:\n${vars}`;
+}
+
+function compile(){
+ theory.edited=false;theory.input=autoInput();
+ const st=$('status');
+ try{
+  const r=pipeline($('source').value);
+  result=r;
+  if(r.stage==='lexical'){st.className='status bad';st.textContent=`Compilation stopped: ${r.errors.length} lexical error(s).`;}
+  else if(r.stage==='syntax'){st.className='status bad';st.textContent='Compilation stopped: syntax error.';}
+  else if(r.stage==='semantic'){st.className='status bad';st.textContent=`Compilation stopped: ${r.errors.length} semantic/type error(s), ${r.semantic.warnings.length} warning(s).`;}
+  else{
+   const w=r.warnings.length;
+   st.className=r.parity==='mismatch'?'status bad':(w||r.parity==='inconclusive')?'status warn':'status good';
+   st.textContent=`Compilation completed · ${r.tokens.length-1} tokens · ${r.tac.length} TAC instructions · ${r.optimized.code.length} optimized instructions · AST/TAC ${r.parity} · ${w} warning(s).`;
+  }
+ }catch(e){
+  console.error(e);
+  result=null;
+  st.className='status bad';
+  st.textContent='Internal compiler error: '+e.message;
+ }
+ show();
+}
+
+function show(){
+ const out=$('output');
+ if(THEORY_TABS.includes(currentTab)){if(!theory.edited)theory.input=autoInput();out.innerHTML=renderTheory(currentTab);return;}
+ if(!result){out.innerHTML='<div class="empty">Compile source code to see results.</div>';return;}
+ const r=result;
+ const need={ast:'ast',semantic:'semantic',tac:'tac',optimized:'optimized',target:'target',execution:'execution'};
+ if(need[currentTab]&&!r[need[currentTab]]){out.innerHTML='<div class="empty">This phase did not run because compilation stopped earlier. See the Overview tab for the errors.</div>';return;}
+
+ if(currentTab==='overview'){
+  if(r.stage!=='ok'){out.innerHTML='<h2>Compilation diagnostics</h2>'+renderIssues(r.errors,r.semantic?r.semantic.warnings:[]);return;}
+  out.innerHTML='<h2>Compilation overview</h2>'+
+   '<div class="grid2">'+metric('Tokens',r.tokens.length-1)+metric('Symbols',r.semantic.symbols.length)+metric('TAC instructions',r.tac.length)+metric('Optimized instructions',r.optimized.code.length)+'</div>'+
+   '<h3>Diagnostics</h3>'+renderIssues([],r.warnings)+
+   '<h3>Compiler pipeline</h3><ol>'+
+   `<li>Lexical analysis: ${r.tokens.length-1} tokens generated.</li>`+
+   '<li>Syntax analysis: AST generated.</li>'+
+   `<li>Semantic analysis: ${r.semantic.symbols.length} symbols recorded.</li>`+
+   `<li>Intermediate code: ${r.tac.length} TAC instructions.</li>`+
+   `<li>Optimization: ${r.optimized.logs.length+r.pruneLogs.length} messages.</li>`+
+   '<li>Target generation: pseudo-assembly generated.</li>'+
+   `<li>Execution: AST and TAC interpreters ${r.parity}.</li></ol>`;
+ }
+ else if(currentTab==='tokens'){
+  out.innerHTML='<h2>Lexical analysis · Token stream</h2>'+table(['Line','Column','Token type','Lexeme'],r.tokens.filter(t=>t.kind!=='EOF').map(t=>[t.line,t.column,`<span class="pill">${esc(t.kind)}</span>`,`<code>${esc(t.value)}</code>`]));
+ }
+ else if(currentTab==='ast'){
+  out.innerHTML='<h2>Syntax analysis · Abstract Syntax Tree</h2><p class="muted">Each node represents a grammar construct or expression. Parent nodes contain their child nodes.</p><div class="tree">'+renderTree(r.ast)+'</div>';
+ }
+ else if(currentTab==='semantic'){
+  const rows=r.semantic.symbols.map(s=>[esc(s.name),esc(s.tacName),esc(s.size?`array[${s.size}] of ${s.dataType}`:s.dataType),s.scope,`Line ${s.line}`,s.initialized?'<span class="success">Yes</span>':'<span class="warning">Not on every path</span>']);
+  out.innerHTML='<h2>Semantic analysis · Symbol table</h2>'+
+   table(['Variable','TAC name','Data type','Scope depth','Declaration','Initialized at end'],rows)+
+   '<h3>Diagnostics</h3>'+renderIssues(r.semantic.errors,r.semantic.warnings)+
+   '<p class="hint">All variables are declared once, in the var sections, at scope depth 1. A name that looks like a temporary (t1, t2, …) gets a trailing underscore in TAC. Initialization tracking is conservative across branches and loops.</p>';
+ }
+ else if(currentTab==='tac'){
+  out.innerHTML='<h2>Intermediate representation · Three-Address Code</h2><p class="muted">Each instruction performs one operation, stores a result, or changes control flow.</p><pre>'+esc(r.tac.map((i,n)=>String(n+1).padStart(3,' ')+'  '+formatTAC(i)).join('\n'))+'</pre>';
+ }
+ else if(currentTab==='optimized'){
+  const all=[...r.pruneLogs,...r.optimized.logs];
+  out.innerHTML='<h2>Optimized intermediate code</h2>'+
+   '<div class="grid2">'+metric('Before',r.tac.length)+metric('After',r.optimized.code.length)+'</div>'+
+   '<h3>Optimized TAC</h3><pre>'+esc(r.optimized.code.map((i,n)=>String(n+1).padStart(3,' ')+'  '+formatTAC(i)).join('\n'))+'</pre>'+
+   '<h3>Optimization log</h3>'+(all.length?all.map(x=>`<div class="change">• ${esc(x)}</div>`).join(''):'<p class="muted">No optimization was necessary for this program.</p>')+
+   '<p class="hint">Constant propagation and folding stop at labels, jumps and branches. Common-subexpression reuse is invalidated whenever an operand is reassigned. Unused temporaries are removed; source variables are kept.</p>';
+ }
+ else if(currentTab==='target'){
+  out.innerHTML='<h2>Target code · Educational pseudo-assembly</h2><p class="warning">This is illustrative pseudo-assembly. It is not tied to a real processor instruction set and cannot be assembled directly.</p><pre>'+esc(r.target)+'</pre>';
+ }
+ else if(currentTab==='execution'){
+  const lab={match:['good','AST and optimized-TAC results match.'],mismatch:['bad','AST and optimized-TAC results DIFFER. This indicates a compiler bug.'],inconclusive:['warn','Inconclusive: a step limit was reached, so the two runs cannot be compared.']}[r.parity];
+  out.innerHTML='<h2>Execution simulation</h2><p class="muted">The AST interpreter and the optimized-TAC interpreter run independently; their results are compared.</p>'+
+   `<p class="status ${lab[0]}">${lab[1]} Optimized TAC output: ${esc(r.tacExecution.success?(r.tacExecution.output.slice(0,20).join(', ')||'(none)'):r.tacExecution.errors.join(' '))}</p>`+
+   `<div class="runout">${esc(execText(r.execution))}</div>`;
+ }
+}
+
+/* ===== Compiler theory tabs: DFA lexer, FIRST/FOLLOW, LL(1), LR(0), SLR(1), operator precedence ===== */
+const THEORY_TABS=['dfa','firstfollow','ll1','lr0','slr','clr1','lalr1','opprec'];
+const GRAMMARS={
+ 'Expression (SLR / LR)':`E -> E + T | E - T | T
+T -> T * F | T / F | F
+F -> ( E ) | id | num`,
+ 'Expression (LL(1) form)':`E -> T E'
+E' -> + T E' | - T E' | eps
+T -> F T'
+T' -> * F T' | / F T' | eps
+F -> ( E ) | id | num`,
+ 'LR(0) grammar (no conflicts)':`S -> ( S ) | id`,
+ 'Assignment statement':`S -> id := E
+E -> E + T | T
+T -> T * F | F
+F -> ( E ) | id`
+};
+const PRESET_INPUT={'LR(0) grammar (no conflicts)':'( ( id ) )'};
+let theory={preset:'Expression (SLR / LR)',grammar:GRAMMARS['Expression (SLR / LR)'],input:'id + id * id'};
+const EPS='eps';
+const prodStr=p=>`${p.lhs} → ${p.rhs.length?p.rhs.join(' '):'eps'}`;
+const setStr=s=>'{'+[...s].join(', ')+'}';
+
+// Grammar reader: "A -> x y | z", one production per line. Symbols are space-separated; eps is the empty string.
+function parseGrammar(text){
+ const prods=[],nts=new Set();
+ const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+ if(!lines.length)throw new Error('Enter at least one production.');
+ for(const line of lines){
+  const parts=line.split('->');
+  if(parts.length!==2)throw new Error(`Each production needs exactly one "->": "${line}"`);
+  const lhs=parts[0].trim();
+  if(!/^[A-Za-z_][\w']*$/.test(lhs))throw new Error(`Invalid left-hand side in "${line}"`);
+  nts.add(lhs);
+  for(const alt of parts[1].split('|')){
+   const syms=alt.trim().split(/\s+/).filter(Boolean).filter(x=>x!==EPS&&x!=='ε');
+   prods.push({lhs,rhs:syms});
+  }
+ }
+ const start=prods[0].lhs;
+ const terms=new Set();
+ for(const p of prods)for(const x of p.rhs)if(!nts.has(x)){if(/^[A-Z]/.test(x))throw new Error(`"${x}" is used but has no production. Add one, or use a lowercase terminal name.`);terms.add(x);}
+ return{prods,nts,terms,start};
+}
+
+// FIRST and FOLLOW by fixed-point iteration.
+function firstOfSeq(first,nts,seq){
+ const out=new Set();
+ for(const x of seq){
+  if(!nts.has(x)){out.add(x);return{set:out,eps:false};}
+  for(const y of first.get(x))if(y!==EPS)out.add(y);
+  if(!first.get(x).has(EPS))return{set:out,eps:false};
+ }
+ return{set:out,eps:true};
+}
+function computeFirst(G){
+ const first=new Map();for(const n of G.nts)first.set(n,new Set());
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const p of G.prods){
+   const r=firstOfSeq(first,G.nts,p.rhs),f=first.get(p.lhs);
+   for(const x of [...r.set,...(r.eps?[EPS]:[])])if(!f.has(x)){f.add(x);changed=true;}
+  }
+ }
+ return first;
+}
+function computeFollow(G,first){
+ const follow=new Map();for(const n of G.nts)follow.set(n,new Set());
+ follow.get(G.start).add('$');
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const p of G.prods)for(let i=0;i<p.rhs.length;i++){
+   const B=p.rhs[i];if(!G.nts.has(B))continue;
+   const r=firstOfSeq(first,G.nts,p.rhs.slice(i+1)),f=follow.get(B);
+   for(const x of r.set)if(!f.has(x)){f.add(x);changed=true;}
+   if(r.eps)for(const x of follow.get(p.lhs))if(!f.has(x)){f.add(x);changed=true;}
+  }
+ }
+ return follow;
+}
+
+// LL(1) table: M[A,a] holds the productions that can be chosen. More than one entry is a conflict.
+function buildLL1(G,first,follow){
+ const table=new Map();
+ G.prods.forEach((p,idx)=>{
+  const r=firstOfSeq(first,G.nts,p.rhs);
+  const add=a=>{const k=`${p.lhs}|${a}`;if(!table.has(k))table.set(k,[]);table.get(k).push(idx);};
+  for(const a of r.set)add(a);
+  if(r.eps)for(const b of follow.get(p.lhs))add(b);
+ });
+ const conflicts=[...table].filter(([,v])=>v.length>1).map(([k])=>k.replace('|',', '));
+ return{table,conflicts};
+}
+function traceLL1(G,table,input){
+ const toks=[...input.split(/\s+/).filter(Boolean),'$'];
+ const stack=['$',G.start];let i=0;const rows=[];
+ for(let g=0;g<500;g++){
+  const X=stack[stack.length-1],a=toks[i];
+  const row={stack:stack.join(' '),input:toks.slice(i).join(' ')};
+  if(X==='$'&&a==='$'){row.action='accept';rows.push(row);return{ok:true,rows};}
+  if(!G.nts.has(X)){
+   if(X===a){stack.pop();i++;row.action=`match ${a}`;rows.push(row);continue;}
+   row.action=`error: expected ${X}, found ${a}`;rows.push(row);return{ok:false,rows};
+  }
+  const cell=table.get(`${X}|${a}`);
+  if(!cell){row.action=`error: no entry for [${X}, ${a}]`;rows.push(row);return{ok:false,rows};}
+  if(cell.length>1){row.action='error: table conflict';rows.push(row);return{ok:false,rows};}
+  const p=G.prods[cell[0]];
+  stack.pop();
+  for(let k=p.rhs.length-1;k>=0;k--)stack.push(p.rhs[k]);
+  row.action=`${X} → ${p.rhs.length?p.rhs.join(' '):'eps'}`;rows.push(row);
+ }
+ return{ok:false,rows};
+}
+
+// LR(0) canonical collection. Item = {p: production index, d: dot position}. Production 0 is the augmented S' → S.
+function buildLR(G){
+ const aug=G.start+"'";
+ const P=[{lhs:aug,rhs:[G.start]},...G.prods];
+ const nts=new Set([...G.nts,aug]);
+ const isNT=x=>nts.has(x);
+ const key=it=>`${it.p}.${it.d}`;
+ const closure=items=>{
+  const seen=new Map();const work=[...items];
+  while(work.length){
+   const it=work.pop(),k=key(it);
+   if(seen.has(k))continue;
+   seen.set(k,it);
+   const x=P[it.p].rhs[it.d];
+   if(x!==undefined&&isNT(x))P.forEach((pr,idx)=>{if(pr.lhs===x)work.push({p:idx,d:0});});
+  }
+  return[...seen.values()].sort((a,b)=>a.p-b.p||a.d-b.d);
+ };
+ const goTo=(I,X)=>{const moved=I.filter(it=>P[it.p].rhs[it.d]===X).map(it=>({p:it.p,d:it.d+1}));return moved.length?closure(moved):null;};
+ const stateKey=I=>I.map(key).join(';');
+ const states=[closure([{p:0,d:0}])],index=new Map([[stateKey(states[0]),0]]),edges=[];
+ for(let s=0;s<states.length;s++){
+  const syms=new Set();
+  for(const it of states[s]){const x=P[it.p].rhs[it.d];if(x!==undefined)syms.add(x);}
+  for(const X of syms){
+   const J=goTo(states[s],X);if(!J)continue;
+   const k=stateKey(J);
+   if(!index.has(k)){index.set(k,states.length);states.push(J);}
+   edges.push({from:s,sym:X,to:index.get(k)});
+  }
+ }
+ return{P,states,edges,aug,isNT};
+}
+// SLR(1) table: reduce on FOLLOW(A). Conflicts mean the grammar is not SLR(1).
+function buildSLR(G,lr,follow){
+ const {P,states,edges,aug}=lr;
+ const action=new Map(),gotoT=new Map(),conflicts=[];
+ const put=(s,a,act)=>{const k=`${s}|${a}`,old=action.get(k);if(old===undefined)action.set(k,act);else if(!old.split(' / ').includes(act)){action.set(k,old+' / '+act);conflicts.push(`State I${s}, on '${a}': ${old} vs ${act}`);}};
+ for(const e of edges){if(lr.isNT(e.sym))gotoT.set(`${e.from}|${e.sym}`,e.to);else put(e.from,e.sym,'s'+e.to);}
+ states.forEach((I,s)=>{for(const it of I){
+  if(it.d!==P[it.p].rhs.length)continue;
+  if(P[it.p].lhs===aug)put(s,'$','acc');
+  else for(const a of follow.get(P[it.p].lhs))put(s,a,'r'+it.p);
+ }});
+ return{action,goto:gotoT,conflicts};
+}
+// LR(0) parsing table. No lookahead is used: a completed item A -> alpha . reduces on EVERY terminal and on $.
+// S' -> S . accepts on $. Two actions in one cell are shown as "s3 / r2" and reported as a conflict.
+function buildLR0Table(G,lr){
+ const {P,states,edges,aug}=lr;
+ const terms=[...G.terms,'$'];
+ const action=new Map(),gotoT=new Map(),conflicts=[];
+ const put=(s,a,act)=>{
+  const k=`${s}|${a}`,old=action.get(k);
+  if(old===undefined){action.set(k,act);return;}
+  if(old.split(' / ').includes(act))return;
+  action.set(k,old+' / '+act);
+  conflicts.push(`State I${s}, on '${a}': ${old} vs ${act}`);
+ };
+ for(const e of edges){if(lr.isNT(e.sym))gotoT.set(`${e.from}|${e.sym}`,e.to);else put(e.from,e.sym,'s'+e.to);}
+ states.forEach((I,s)=>{for(const it of I){
+  if(it.d!==P[it.p].rhs.length)continue;
+  if(P[it.p].lhs===aug)put(s,'$','acc');
+  else for(const a of terms)put(s,a,'r'+it.p);
+ }});
+ return{action,goto:gotoT,conflicts};
+}
+function traceSLR(lr,slr,input){
+ const P=lr.P,L=lr.label||(x=>String(x));const toks=[...input.split(/\s+/).filter(Boolean),'$'];
+ const st=[0],sy=[];let i=0;const rows=[];
+ for(let g=0;g<1000;g++){
+  const s=st[st.length-1],a=toks[i];
+  const parts=[L(st[0])];sy.forEach((x,k)=>parts.push(x,L(st[k+1])));
+  const row={stack:parts.join(' '),input:toks.slice(i).join(' ')};
+  const act=slr.action.get(`${s}|${a}`);
+  if(act===undefined){row.action=`error: no action for '${a}' in state ${L(s)}`;rows.push(row);return{ok:false,rows};}
+  if(act==='acc'){row.action='accept';rows.push(row);return{ok:true,rows};}
+  if(act[0]==='s'){const t=+act.slice(1);row.action=`shift ${a}, go to state ${L(t)}`;rows.push(row);sy.push(a);st.push(t);i++;continue;}
+  const p=+act.slice(1),prod=P[p];
+  for(let k=0;k<prod.rhs.length;k++){st.pop();sy.pop();}
+  const t=slr.goto.get(`${st[st.length-1]}|${prod.lhs}`);
+  if(t===undefined){row.action='error: missing GOTO entry';rows.push(row);return{ok:false,rows};}
+  row.action=`reduce by ${prodStr(prod)}, goto state ${L(t)}`;rows.push(row);
+  sy.push(prod.lhs);st.push(t);
+ }
+ return{ok:false,rows};
+}
+
+// Operator-precedence relations for the grammar E → E + E | E * E | ( E ) | id. Rows: terminal on stack. Columns: next input.
+const OP_BASE={
+ 'id':{'+':'>','*':'>',')':'>','$':'>'},
+ '+':{'id':'<','+':'>','*':'<','(':'<',')':'>','$':'>'},
+ '*':{'id':'<','+':'>','*':'>','(':'<',')':'>','$':'>'},
+ '(':{'id':'<','+':'<','*':'<','(':'<',')':'='},
+ ')':{'+':'>','*':'>',')':'>','$':'>'},
+ '$':{'id':'<','+':'<','*':'<','(':'<','$':'acc'}
+};
+// '-' shares the priority of '+', and '/' shares the priority of '*'.
+const opCanon=t=>t==='-'?'+':t==='/'?'*':t;
+const opRel=(a,b)=>(OP_BASE[opCanon(a)]||{})[opCanon(b)];
+function traceOP(input){
+ const toks=[...input.split(/\s+/).filter(Boolean),'$'];
+ const norm=t=>(/^[A-Za-z_]\w*$/.test(t)||/^\d/.test(t)||t==='num')?'id':t;
+ const st=['$'];let i=0;const rows=[];
+ for(let g=0;g<500;g++){
+  const orig=toks[i],b=norm(orig);
+  const top=[...st].reverse().find(x=>x!=='E');
+  const row={stack:st.join(' '),input:toks.slice(i).join(' ')};
+  const rel=opRel(top,b);
+  if(rel===undefined){row.action=`error: no relation between '${top}' and '${orig}'`;rows.push(row);return{ok:false,rows};}
+  if(rel==='acc'){row.action='accept';rows.push(row);return{ok:true,rows};}
+  if(rel==='<'||rel==='='){row.action=`shift '${orig}' (relation ${rel})`;rows.push(row);st.push(b);i++;continue;}
+  // Relation '>': the handle lies between the '<' marker and the top of the stack.
+  const termIdx=[];st.forEach((x,j)=>{if(x!=='E')termIdx.push(j);});
+  let start=-1;
+  for(let q=termIdx.length-1;q>0;q--){
+   if(opRel(st[termIdx[q-1]],st[termIdx[q]])==='<'){start=termIdx[q-1]+1;break;}
+  }
+  if(start<0){row.action="error: no '<' marker for reduction";rows.push(row);return{ok:false,rows};}
+  const handle=st.slice(start).join(' ');
+  if(!['id','E + E','E - E','E * E','E / E','( E )'].includes(handle)){row.action=`error: '${handle}' is not a handle`;rows.push(row);return{ok:false,rows};}
+  row.action=`reduce ${handle} → E`;rows.push(row);
+  st.splice(start);st.push('E');
+ }
+ return{ok:false,rows};
+}
+
+// Lexer as a DFA. Classes: letter (incl. _), digit, colon, <, >, =, op (+ - * / ( ) [ ] ; , .), other.
+const DFA_CLASSES=['letter','digit','colon','lt','gt','eq','op','other'];
+const cls=c=>/[A-Za-z_]/.test(c)?'letter':/[0-9]/.test(c)?'digit':c===':'?'colon':c==='<'?'lt':c==='>'?'gt':c==='='?'eq':'+-*/()[];,.'.includes(c)?'op':'other';
+const DFA_T={0:{letter:1,digit:2,colon:3,lt:5,gt:6,eq:4,op:4},1:{letter:1,digit:1},2:{digit:2},3:{eq:7},4:{},5:{eq:7,gt:7},6:{eq:7},7:{}};
+const DFA_ACC={1:'identifier',2:'number',3:'operator',4:'operator',5:'operator',6:'operator',7:'operator'};
+const DFA_NAMES=['start','identifier','integer',"':'",'single-char operator','<','>',':= <= >= <>'];
+function traceDFA(src){
+ const out=[];let i=0;
+ while(i<src.length){
+  if(/\s/.test(src[i])){i++;continue;}
+  let s=0,j=i;const path=[0];let best=null;
+  while(j<src.length){
+   const nx=(DFA_T[s]||{})[cls(src[j])];
+   if(nx===undefined)break;
+   s=nx;j++;path.push(s);
+   if(DFA_ACC[s])best={end:j,type:DFA_ACC[s],path:path.slice()};
+  }
+  if(!best){out.push({lexeme:src[i],type:'error',path:'0'});i++;continue;}
+  out.push({lexeme:src.slice(i,best.end),type:best.type,path:best.path.join(' → ')});
+  i=best.end;
+ }
+ return out;
+}
+
+/* Pick the longest expression on the right-hand side of an assignment (x := ...) that uses only operators and operands the expression grammars accept. */
+// Input for the theory tabs: a preset's own sample if it has one, otherwise taken from the program in the editor.
+function autoInput(){return PRESET_INPUT[theory.preset]||deriveExprInput($('source').value);}
+function deriveExprInput(src){
+ const clean=src.replace(/\/\/[^\n]*|\{[^}]*\}/g,' ');
+ const tokRe=/[A-Za-z_]\w*|\d+|[-+*/()]/g;
+ const re=/\b[A-Za-z_]\w*\s*:=\s*([^;]+);/g;
+ let best=null,m;
+ while((m=re.exec(clean))){
+  const rhs=m[1].trim();
+  if(rhs.replace(/[A-Za-z_]\w*|\d+|[-+*/()]|\s/g,'')!=='')continue;
+  const raw=rhs.match(tokRe)||[];
+  if(!raw.length||raw.some(t=>KEYWORDS.has(t)||WORD_OPS.has(t)))continue;
+  const toks=raw.map(t=>/^\d/.test(t)?'num':/^[A-Za-z_]/.test(t)?'id':t);
+  const unary=toks.some((t,k)=>(t==='-'||t==='+')&&(k===0||['(','+','-','*','/'].includes(toks[k-1])));
+  if(unary)continue;
+  if(!best||toks.length>best.length)best=toks;
+ }
+ return best?best.join(' '):'id';
+}
+
+/* ===== CLR(1) and LALR(1): LR(1) items carry a lookahead terminal ===== */
+// Canonical LR(1) collection. Item = {p, d, la}: production p, dot d, lookahead la.
+function buildCanonicalLR1(G){
+ const first=computeFirst(G);
+ const aug=G.start+"'";
+ const P=[{lhs:aug,rhs:[G.start]},...G.prods];
+ const nts=new Set([...G.nts,aug]);
+ const isNT=x=>nts.has(x);
+ const key=it=>`${it.p}.${it.d}.${it.la}`;
+ const closure=items=>{
+  const seen=new Map();const work=[...items];
+  while(work.length){
+   const it=work.pop(),k=key(it);
+   if(seen.has(k))continue;
+   seen.set(k,it);
+   const rhs=P[it.p].rhs,B=rhs[it.d];
+   if(B!==undefined&&isNT(B)){
+    const r=firstOfSeq(first,G.nts,rhs.slice(it.d+1));
+    const las=[...r.set];if(r.eps)las.push(it.la);
+    P.forEach((pr,idx)=>{if(pr.lhs===B)for(const b of las)work.push({p:idx,d:0,la:b});});
+   }
+  }
+  return[...seen.values()].sort((a,b)=>a.p-b.p||a.d-b.d||a.la.localeCompare(b.la));
+ };
+ const goTo=(I,X)=>{const moved=I.filter(it=>P[it.p].rhs[it.d]===X).map(it=>({p:it.p,d:it.d+1,la:it.la}));return moved.length?closure(moved):null;};
+ const stateKey=I=>I.map(key).join(';');
+ const states=[closure([{p:0,d:0,la:'$'}])],index=new Map([[stateKey(states[0]),0]]),edges=[];
+ for(let s=0;s<states.length;s++){
+  const syms=new Set();
+  for(const it of states[s]){const x=P[it.p].rhs[it.d];if(x!==undefined)syms.add(x);}
+  for(const X of syms){
+   const J=goTo(states[s],X);if(!J)continue;
+   const k=stateKey(J);
+   if(!index.has(k)){index.set(k,states.length);states.push(J);}
+   edges.push({from:s,sym:X,to:index.get(k)});
+  }
+ }
+ return{P,states,edges,aug,isNT};
+}
+// Merge LR(1) states that have the same LR(0) core (same productions and dots). Lookaheads are unioned.
+function mergeLALR(canon){
+ const coreOf=I=>[...new Set(I.map(it=>`${it.p}.${it.d}`))].sort().join(';');
+ const idx=new Map(),map=[],groups=[];
+ canon.states.forEach((I,s)=>{const c=coreOf(I);if(!idx.has(c)){idx.set(c,groups.length);groups.push([]);}const m=idx.get(c);map[s]=m;groups[m].push(...I);});
+ const states=groups.map(items=>{const seen=new Map();for(const it of items)seen.set(`${it.p}.${it.d}.${it.la}`,it);return[...seen.values()].sort((a,b)=>a.p-b.p||a.d-b.d||a.la.localeCompare(b.la));});
+ const e2=new Map();
+ for(const e of canon.edges){const f=map[e.from],t=map[e.to];e2.set(`${f}|${e.sym}|${t}`,{from:f,sym:e.sym,to:t});}
+ const members=groups.map((_,m)=>canon.states.map((__,x)=>x).filter(x=>map[x]===m));
+ // A merged state is named after the CLR states it combines, e.g. 5,9 (rows stay in order of their smallest member).
+ return{P:canon.P,states,edges:[...e2.values()],aug:canon.aug,isNT:canon.isNT,map,members,label:m=>members[m].join(',')};
+}
+// ACTION/GOTO table from LR(1)-style items. A reduce item is placed on its own lookahead.
+function tableFromItems(lr){
+ const {P,states,edges,aug,isNT}=lr;
+ const lab=lr.label||(x=>String(x)),dsp=x=>x.replace(/\bs(\d+)/g,(m,d)=>'s'+lab(+d));
+ const action=new Map(),gotoT=new Map(),conflicts=[];
+ const put=(s,a,act)=>{const k=`${s}|${a}`,old=action.get(k);if(old===undefined)action.set(k,act);else if(!old.split(' / ').includes(act)){action.set(k,old+' / '+act);conflicts.push(`State ${lab(s)}, on '${a}': ${dsp(old)} vs ${dsp(act)}`);}};
+ for(const e of edges){if(isNT(e.sym))gotoT.set(`${e.from}|${e.sym}`,e.to);else put(e.from,e.sym,'s'+e.to);}
+ states.forEach((I,s)=>{for(const it of I){
+  if(it.d!==P[it.p].rhs.length)continue;
+  if(P[it.p].lhs===aug)put(s,'$','acc');
+  else put(s,it.la,'r'+it.p);
+ }});
+ return{action,goto:gotoT,conflicts};
+}
+const lr1ItemStr=(P,it)=>{const r=[...P[it.p].rhs];r.splice(it.d,0,'·');return `${P[it.p].lhs} → ${r.join(' ')}, ${it.la}`;};
+// Items with the same production and dot are shown once, with their lookaheads joined by |: A → α · β, a|b|$
+function lr1Items(P,I){
+ const g=new Map();
+ for(const it of I){const k=`${it.p}.${it.d}`;if(!g.has(k))g.set(k,{it,las:[]});g.get(k).las.push(it.la);}
+ return[...g.values()].map(({it,las})=>{const r=[...P[it.p].rhs];r.splice(it.d,0,'·');return `${P[it.p].lhs} → ${r.join(' ')}, ${[...new Set(las)].sort((a,b)=>(a==='$')-(b==='$')||a.localeCompare(b)).join('|')}`;});
+}
+function lr1TableHTML(G,lr,tab){
+ const terms=[...G.terms,'$'],nts=[...G.nts],lab=lr.label||(x=>String(x));
+ const dsp=x=>x.replace(/\bs(\d+)/g,(m,d)=>'s'+lab(+d));
+ const rows=lr.states.map((_,s)=>[`<b>${esc(lab(s))}</b>`,...terms.map(a=>esc(dsp(tab.action.get(`${s}|${a}`)||''))),...nts.map(n=>{const v=tab.goto.get(`${s}|${n}`);return v!==undefined?esc(lab(v)):'';})]);
+ return table(['State',...terms,...nts],rows);
+}
+function lr1Legend(lr){return lr.P.slice(1).map((p,k)=>`r${k+1}: ${prodStr(p)}`).join('\n');}
+function lr1Trace(lr,tab,input){if(tab.conflicts.length)return'<p class="muted">No parse trace: the table has conflicts, so it cannot drive a deterministic parser.</p>';const tr=traceSLR({P:lr.P,label:lr.label},tab,input);return table(['Stack','Input','Action'],tr.rows.map(r=>[esc(r.stack),esc(r.input),esc(r.action)]))+`<p class="${tr.ok?'success':'error'}">${tr.ok?'Input accepted.':'Input rejected.'}</p>`;}
+
+/* ----- Theory views ----- */
+function theoryControls(withGrammar,withInput=true){
+ const opts=Object.keys(GRAMMARS).map(k=>`<option value="${esc(k)}"${k===theory.preset?' selected':''}>${esc(k)}</option>`).join('');
+ const grammarPart=withGrammar?`<label>Grammar preset<select id="gPreset">${opts}</select></label><label class="wide">Productions (one per line; | for alternatives; eps for empty; use id and num for operands; Ctrl+Enter applies)<textarea id="gText" spellcheck="false">${esc(theory.grammar)}</textarea></label>`:'';
+ const inputPart=withInput?`<label>Input (taken from the program in the editor; edit it and press Analyze)<input id="tInput" value="${esc(theory.input)}" spellcheck="false"></label>`:'';
+ return '<div class="theory-controls">'+grammarPart+inputPart+'<button id="theoryRun" class="primary" type="button">Analyze</button></div>';
+}
+function dfaView(){
+ const headers={letter:'letter / _',digit:'digit',colon:':',lt:'<',gt:'>',eq:'=',op:'+ - * / ( ) [ ] ; , .',other:'other'};
+ const rows=DFA_NAMES.map((name,s)=>[`${s} (${name})`,...DFA_CLASSES.map(c=>DFA_T[s][c]!==undefined?String(DFA_T[s][c]):'–'),DFA_ACC[s]||'–']);
+ const src=$('source').value.replace(/\/\/[^\n]*|\{[^}]*\}/g,' ');
+ const toks=traceDFA(src).map(t=>[`<code>${esc(t.lexeme)}</code>`,`<span class="pill">${esc(t.type)}</span>`,esc(t.path)]);
+ return '<h2>Lexer as a deterministic finite automaton</h2><p class="muted">This DFA scans the program in the editor, so it changes when you switch samples. Each character belongs to a class; maximal munch keeps the longest accepted prefix, so := is one token and not : followed by =. Comments are removed first. Keywords such as begin, while and mod are read as identifiers by the DFA and then looked up in the keyword table.</p>'+
+  '<h3>Transition table</h3>'+table(['State',...DFA_CLASSES.map(c=>headers[c]),'Accepts'],rows)+
+  '<h3>Tokens in the program</h3>'+table(['Lexeme','Token','DFA states visited'],toks);
+}
+function firstFollowView(){
+ const G=parseGrammar(theory.grammar);const F=computeFirst(G);const FO=computeFollow(G,F);
+ const rows=[...G.nts].map(n=>[`<b>${esc(n)}</b>`,esc(setStr(F.get(n))),esc(setStr(FO.get(n)))]);
+ return '<h2>FIRST and FOLLOW sets</h2><p class="muted">FIRST(X) is the set of terminals that can begin a string derived from X; eps means X can derive the empty string. FOLLOW(A) is the set of terminals that can appear immediately after A. $ marks the end of input.</p>'+
+  theoryControls(true,false)+table(['Nonterminal','FIRST','FOLLOW'],rows);
+}
+function ll1View(){
+ const G=parseGrammar(theory.grammar);const F=computeFirst(G);const FO=computeFollow(G,F);
+ const ll=buildLL1(G,F,FO);
+ const cols=[...G.terms,'$'];
+ const rows=[...G.nts].map(n=>[`<b>${esc(n)}</b>`,...cols.map(a=>{const c=ll.table.get(`${n}|${a}`);return c?esc(c.map(k=>prodStr(G.prods[k])).join(' | ')):'';})]);
+ const tr=traceLL1(G,ll.table,theory.input);
+ const note=ll.conflicts.length?`<div class="issue"><strong>Not LL(1)</strong><br>Conflicting entries: ${ll.conflicts.map(esc).join(', ')}</div>`:'<p class="success">No conflicts: the grammar is LL(1).</p>';
+ return '<h2>LL(1) predictive parsing table</h2><p class="muted">M[A, a] lists the production to use when A is on top of the stack and a is the next input token.</p>'+
+  theoryControls(true)+note+table(['Nonterminal',...cols],rows)+
+  `<h3>Parse trace for "${esc(theory.input)}"</h3>`+table(['Stack','Input','Action'],tr.rows.map(r=>[esc(r.stack),esc(r.input),esc(r.action)]))+
+  `<p class="${tr.ok?'success':'error'}">${tr.ok?'Input accepted.':'Input rejected.'}</p>`;
+}
+const itemStr=(P,it)=>{const r=[...P[it.p].rhs];r.splice(it.d,0,'·');return `${P[it.p].lhs} → ${r.join(' ')}`;};
+function lr0View(){
+ const G=parseGrammar(theory.grammar);const lr=buildLR(G);const tab=buildLR0Table(G,lr);
+ const blocks=lr.states.map((I,s)=>`I${s}:\n`+I.map(it=>'    '+itemStr(lr.P,it)).join('\n'));
+ const edges=lr.edges.map(e=>`I${e.from} --${e.sym}--> I${e.to}`).join('\n');
+ const terms=[...G.terms,'$'],nts=[...G.nts];
+ const rows=lr.states.map((_,s)=>[`I${s}`,...terms.map(a=>esc(tab.action.get(`${s}|${a}`)||'')),...nts.map(n=>{const v=tab.goto.get(`${s}|${n}`);return v!==undefined?String(v):'';})]);
+ const legend=lr.P.slice(1).map((p,k)=>`r${k+1}: ${prodStr(p)}`).join('\n');
+ const note=tab.conflicts.length?`<div class="issue"><strong>Not LR(0)</strong><br>${tab.conflicts.map(esc).join('<br>')}</div>`:'<p class="success">No conflicts: the grammar is LR(0).</p>';
+ const tr=tab.conflicts.length?null:traceSLR(lr,tab,theory.input);
+ const trace=tr?`<h3>Parse trace for "${esc(theory.input)}"</h3>`+table(['Stack','Input','Action'],tr.rows.map(r=>[esc(r.stack),esc(r.input),esc(r.action)]))+`<p class="${tr.ok?'success':'error'}">${tr.ok?'Input accepted.':'Input rejected.'}</p>`:'<p class="muted">No parse trace: an LR(0) table with conflicts cannot drive a parser. Try the SLR(1) tab, or pick the "LR(0) grammar (no conflicts)" preset.</p>';
+ return '<h2>LR(0) item sets and parsing table</h2><p class="muted">Each state is a closed set of items. The dot (·) marks how much of a production has been seen. S\' is the augmented start symbol. In the table, sN = shift and go to state N; rN = reduce by production N on every terminal (LR(0) uses no lookahead); acc = accept.</p>'+
+  theoryControls(true)+note+
+  '<h3>ACTION and GOTO table</h3>'+table(['State',...terms,...nts],rows)+
+  `<h3>Productions</h3><pre>${esc(legend)}</pre>`+
+  `<h3>States</h3><pre>${esc(blocks.join('\n\n'))}</pre><h3>GOTO transitions</h3><pre>${esc(edges)}</pre>`+trace;
+}
+function slrView(){
+ const G=parseGrammar(theory.grammar);const lr=buildLR(G);const F=computeFirst(G);const FO=computeFollow(G,F);
+ const slr=buildSLR(G,lr,FO);
+ const terms=[...G.terms,'$'],nts=[...G.nts];
+ const rows=lr.states.map((_,s)=>[`I${s}`,...terms.map(a=>esc(slr.action.get(`${s}|${a}`)||'')),...nts.map(n=>{const v=slr.goto.get(`${s}|${n}`);return v!==undefined?String(v):'';})]);
+ const legend=lr.P.slice(1).map((p,k)=>`r${k+1}: ${prodStr(p)}`).join('\n');
+ const tr=slr.conflicts.length?{ok:false,rows:[],skipped:true}:traceSLR(lr,slr,theory.input);
+ const note=slr.conflicts.length?`<div class="issue"><strong>Not SLR(1)</strong><br>${slr.conflicts.map(esc).join('<br>')}</div>`:'<p class="success">No conflicts: the grammar is SLR(1).</p>';
+ return '<h2>SLR(1) parsing table</h2><p class="muted">sN = shift and go to state N; rN = reduce by production N; acc = accept. Reduce entries use FOLLOW sets.</p>'+
+  theoryControls(true)+note+table(['State',...terms,...nts],rows)+
+  `<h3>Productions</h3><pre>${esc(legend)}</pre>`+
+  (tr.skipped?'<p class="muted">No parse trace: the table has conflicts, so it cannot drive a deterministic parser.</p>':`<h3>Parse trace for "${esc(theory.input)}"</h3>`+table(['Stack','Input','Action'],tr.rows.map(r=>[esc(r.stack),esc(r.input),esc(r.action)]))+`<p class="${tr.ok?'success':'error'}">${tr.ok?'Input accepted.':'Input rejected.'}</p>`);
+}
+function opprecView(){
+ const cols=['id','+','-','*','/','(',')','$'];
+ const rows=cols.map(r=>[`<b>${esc(r)}</b>`,...cols.map(c=>{const v=opRel(r,c);return v?esc(v==='acc'?'accept':v):'';})]);
+ const tr=traceOP(theory.input);
+ return '<h2>Operator-precedence parsing</h2><p class="muted">Grammar: E → E + E | E - E | E * E | E / E | ( E ) | id. Relations: &lt; yields to, = same handle, &gt; takes (reduce). Rows are the terminal on top of the stack, columns the next input token. num is read as id.</p>'+
+  theoryControls(false,true)+table(['Top \\ Input',...cols],rows)+
+  `<h3>Parse trace for "${esc(theory.input)}"</h3>`+table(['Stack','Input','Action'],tr.rows.map(r=>[esc(r.stack),esc(r.input),esc(r.action)]))+
+  `<p class="${tr.ok?'success':'error'}">${tr.ok?'Input accepted.':'Input rejected.'}</p>`;
+}
+function clr1View(){
+ const G=parseGrammar(theory.grammar);
+ const lr=buildCanonicalLR1(G);const tab=tableFromItems(lr);
+ const blocks=lr.states.map((I,s)=>`I${s}:\n`+lr1Items(lr.P,I).map(x=>'    '+x).join('\n'));
+ const note=tab.conflicts.length?`<div class="issue"><strong>Not CLR(1)</strong><br>${tab.conflicts.map(esc).join('<br>')}</div>`:`<p class="success">No conflicts: the grammar is CLR(1). ${lr.states.length} canonical LR(1) states.</p>`;
+ return '<h2>CLR(1) parsing table</h2><p class="muted">Canonical LR(1): each item carries a lookahead, so a reduce is only chosen when the lookahead can really follow. This is the most powerful LR method here, but it produces the most states.</p>'+
+  theoryControls(true)+note+
+  `<h3>States with lookaheads</h3><pre>${esc(blocks.join('\n\n'))}</pre>`+
+  `<h3>ACTION and GOTO table</h3>`+lr1TableHTML(G,lr,tab)+
+  `<h3>Productions</h3><pre>${esc(lr1Legend(lr))}</pre>`+
+  `<h3>Parse trace for "${esc(theory.input)}"</h3>`+lr1Trace(lr,tab,theory.input);
+}
+function lalr1View(){
+ const G=parseGrammar(theory.grammar);
+ const canon=buildCanonicalLR1(G);const lr=mergeLALR(canon);const tab=tableFromItems(lr);
+ const blocks=lr.states.map((I,s)=>`I${lr.label(s)}:\n`+lr1Items(lr.P,I).map(x=>'    '+x).join('\n'));
+ const merges=lr.states.map((_,m)=>{const mem=canon.states.map((__,s)=>s).filter(s=>lr.map[s]===m);return `LALR I${lr.label(m)} = ${mem.map(x=>'CLR I'+x).join(' + ')}`+(mem.length>1?'   (merged)':'');}).join('\n');
+ const canonClean=tableFromItems(canon).conflicts.length===0;
+ const note=tab.conflicts.length?`<div class="issue"><strong>Not LALR(1)</strong><br>${tab.conflicts.map(esc).join('<br>')}${canonClean?'<br><em>This grammar is CLR(1): merging states with the same core is what created these conflicts.</em>':''}</div>`:`<p class="success">No conflicts: the grammar is LALR(1). ${canon.states.length} CLR states were merged into ${lr.states.length} LALR states.</p>`;
+ return '<h2>LALR(1) parsing table</h2><p class="muted">LALR(1) merges CLR(1) states that have the same LR(0) core, which keeps the table as small as SLR(1) while keeping lookaheads. A state named 5,9 is CLR states 5 and 9 merged, and s5,9 means shift and go to that merged state. Merging can create reduce/reduce conflicts that CLR(1) does not have.</p>'+
+  theoryControls(true)+note+
+  `<h3>States with merged lookaheads</h3><pre>${esc(blocks.join('\n\n'))}</pre>`+
+  `<h3>How CLR states were merged</h3><pre>${esc(merges)}</pre>`+
+  `<h3>ACTION and GOTO table</h3>`+lr1TableHTML(G,lr,tab)+
+  `<h3>Productions</h3><pre>${esc(lr1Legend(lr))}</pre>`+
+  `<h3>Parse trace for "${esc(theory.input)}"</h3>`+lr1Trace(lr,tab,theory.input);
+}
+function renderTheory(tab){
+ try{
+  if(tab==='ll1'&&!theory.llVisited){theory.llVisited=true;if(theory.preset==='Expression (SLR / LR)'){theory.preset='Expression (LL(1) form)';theory.grammar=GRAMMARS[theory.preset];}}
+  if(tab==='dfa')return dfaView();
+  if(tab==='opprec')return opprecView();
+  if(tab==='firstfollow')return firstFollowView();
+  if(tab==='ll1')return ll1View();
+  if(tab==='lr0')return lr0View();
+  if(tab==='slr')return slrView();
+  if(tab==='clr1')return clr1View();
+  if(tab==='lalr1')return lalr1View();
+ }catch(e){
+  return theoryControls(tab!=='dfa'&&tab!=='opprec')+`<div class="issue"><strong>Grammar or input error</strong><br>${esc(e.message)}<br>Fix the productions above (or the input) and press Analyze.</div>`;
+ }
+ return '';
+}
+function readTheory(){const g=$('gText'),t=$('tInput');if(g)theory.grammar=g.value;if(t&&t.value!==theory.input){theory.input=t.value;theory.edited=true;}}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='theoryRun'){readTheory();show();}});
+document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='tInput'||e.target.id==='gText')&&(e.key==='Enter'||(e.ctrlKey&&e.key==='Enter'))){if(e.target.id==='gText'&&e.key==='Enter'&&!e.ctrlKey)return;e.preventDefault();readTheory();show();}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='gPreset'){readTheory();theory.preset=e.target.value;theory.grammar=GRAMMARS[e.target.value];theory.edited=false;show();}});
+
+/* Self-tests use the same pipeline as the UI. */
+function runSelfTests(){
+ const cases=[];
+ const check=(name,fn)=>{try{cases.push({name,ok:!!fn()});}catch(e){cases.push({name,ok:false,error:e.message});}};
+ const hasErr=(r,text)=>(r.errors||[]).some(e=>e.message.includes(text));
+ const prog=(decls,body)=>pipeline(`program t; ${decls} begin ${body} end.`);
+ const out=r=>r.execution.output.join(',');
+ const varOf=(r,name)=>{const e=r.execution.variables.find(([k])=>k===name);return e?e[1]:undefined;};
+ check('Demo program prints 13 and AST/TAC agree',()=>{const r=pipeline(SAMPLES.Demo);return r.stage==='ok'&&out(r)==='13'&&r.parity==='match'&&r.tacExecution.output.join()==='13';});
+ check('Final variable values are reported',()=>{const r=pipeline(SAMPLES.Demo);return varOf(r,'x')===0&&varOf(r,'y')===13&&varOf(r,'ok')==='(not assigned)';});
+ check('Missing semicolon is a syntax error',()=>pipeline(SAMPLES['Syntax errors']).stage==='syntax');
+ check("Program must end with 'end.'",()=>pipeline('program t; begin end').stage==='syntax'&&pipeline('program t; begin').stage==='syntax');
+ check('Unknown type is a syntax error',()=>{const r=pipeline('program t; var x : float; begin end.');return r.stage==='syntax'&&hasErr(r,'Expected a type');});
+ check('Unexpected character is a lexical error',()=>pipeline('program t; begin @ end.').stage==='lexical');
+ check('Unterminated { comment is a lexical error',()=>pipeline('program t; begin { oops end.').stage==='lexical');
+ check('Integer literal beyond 32 bits is rejected',()=>pipeline('program t; var x : int; begin x := 2147483648; end.').stage==='lexical');
+ check('Semantic-error sample reports every problem',()=>{const r=pipeline(SAMPLES['Semantic errors']);return r.stage==='semantic'&&['already declared','Cannot assign a bool value to int','undeclared variable','Cannot assign a int value to bool','must be bool','Division'].every(t=>hasErr(r,t));});
+ check('bool and int do not mix in arithmetic',()=>hasErr(prog('var b : bool; var x : int;','b := true; x := b + 1;'),'needs int operands'));
+ check('and/or need bool operands',()=>hasErr(prog('var x : int;','x := 1; if x and true then end;'),'needs bool operands'));
+ check('Use before initialization is an error',()=>hasErr(prog('var x, y : int;','y := x;'),'before it is initialized'));
+ check('Constant-true branch initializes a variable; a non-constant one does not',()=>prog('var x : int;','if true then x := 5; end; print(x);').stage==='ok'&&prog('var c : bool; var x : int;','c := true; if c then x := 5; end; print(x);').stage==='semantic');
+ check('Assignment in both branches initializes a variable',()=>{const r=prog('var c : bool; var x : int;','c := false; if c then x := 1; else x := 2; end; print(x);');return r.stage==='ok'&&out(r)==='2'&&r.parity==='match';});
+ check('Dead branches are still checked',()=>hasErr(prog('','if false then z := 1; end;'),'undeclared'));
+ check('Precedence, integer division and mod',()=>{const r=prog('var a : int;','a := 2 + 3 * 4; print(a); print(7 / 2); print(7 mod 3); print(-7 / 2); print(-a + 1);');return r.stage==='ok'&&out(r)==='14,3,1,-3,-13'&&r.parity==='match';});
+ check('int arithmetic wraps at 32 bits',()=>{const r=prog('var x : int;','x := 2147483647; x := x + 1; print(x);');return r.stage==='ok'&&out(r)==='-2147483648'&&r.parity==='match';});
+ check('Comparisons produce bool and print as true/false',()=>{const r=prog('var b : bool;','b := 3 < 4 and not (2 = 3); print(b); print(1 <> 1);');return r.stage==='ok'&&out(r)==='true,false'&&r.parity==='match';});
+ check('and/or short-circuit the right operand',()=>{const r=prog('var x : int; var b : bool;','x := 0; b := false and (1 / x = 0); print(b); b := true or (1 / x = 0); print(b);');return r.stage==='ok'&&out(r)==='false,true'&&r.parity==='match';});
+ check('CSE stays correct after reassignment',()=>{const r=prog('var a, b, x, y : int;','a := 5; b := 10; x := a + b; a := 20; y := a + b; print(y);');return r.stage==='ok'&&out(r)==='30'&&r.parity==='match';});
+ check('A variable named t1 does not clash with temporaries',()=>{const r=prog('var t1, y : int;','t1 := 5; y := t1 + 1; print(y);');return r.stage==='ok'&&out(r)==='6'&&r.parity==='match';});
+ check('Division by zero fails identically in AST and TAC',()=>{const r=prog('var z : int;','z := 0; print(5 / z);');return r.stage==='ok'&&!r.execution.success&&r.parity==='match';});
+ check('Infinite loop is inconclusive; code after it is pruned',()=>{const r=prog('var i : int;','i := 0; while true do i := i + 1; end; print(i);');return r.stage==='ok'&&r.parity==='inconclusive'&&r.pruneLogs.length===1;});
+ check('Samples compute the expected output',()=>[['Shopping','1'],['Arithmetic','-2'],['While','55'],['Student','1'],['Optimization demo','192']].every(([k,o])=>{const r=pipeline(SAMPLES[k]);return r.stage==='ok'&&out(r)===o&&r.parity==='match';}));
+ check('for loop sums 1..10 and counts down',()=>{const r=prog('var i, s : int;','s := 0; for i := 1 to 10 do s := s + i; end; print(s); for i := 3 downto 1 do print(i); end;');return r.stage==='ok'&&out(r)==='55,3,2,1'&&r.parity==='match';});
+ check('for loop over an empty range runs zero times',()=>{const r=prog('var i : int;','for i := 5 to 1 do print(i); end; print(i);');return r.stage==='ok'&&out(r)==='5'&&r.parity==='match';});
+ check('for bounds are evaluated once, before the loop variable changes',()=>{const r=prog('var i : int;','i := 5; for i := 1 to i do print(i); end;');return r.stage==='ok'&&out(r)==='1,2,3,4,5'&&r.parity==='match';});
+ check('for loop variable cannot be assigned inside its loop',()=>hasErr(prog('var i : int;','for i := 1 to 3 do i := 10; end;'),'inside its for loop')&&hasErr(prog('var i : int;','for i := 1 to 3 do for i := 1 to 2 do end; end;'),'enclosing for loop'));
+ check('for needs an int variable and int bounds',()=>hasErr(prog('var b : bool;','for b := 1 to 3 do end;'),'must be an int variable')&&hasErr(prog('var i : int;','for i := 1 to true do end;'),'must be int'));
+ check('Long loops finish within the step limit (20000 iterations)',()=>{const r=prog('var i, s : int;','s := 0; for i := 1 to 20000 do s := s + 1; end; print(s);');return r.stage==='ok'&&out(r)==='20000'&&r.parity==='match';});
+ check('Int and bool arrays store and load',()=>{const r=prog('var a : array[3] of int; var b : array[2] of bool; var i : int;','for i := 0 to 2 do a[i] := i + 10; end; b[1] := a[2] > 11; print(a[0] + a[2]); print(b[1]); print(b[0]);');return r.stage==='ok'&&out(r)==='22,true,false'&&r.parity==='match';});
+ check('Out-of-range index: compile error if constant, runtime error otherwise',()=>hasErr(prog('var a : array[3] of int;','a[3] := 1;'),'out of range')&&(()=>{const r=prog('var a : array[3] of int; var i : int;','i := 3; a[i] := 1;');return r.stage==='ok'&&!r.execution.success&&r.parity==='match';})());
+ check('Array misuse is rejected',()=>hasErr(prog('var a : array[3] of int; var x : int;','x := a;'),'must be used with an index')&&hasErr(prog('var x : int;','x[0] := 1;'),'not an array'));
+ check('Array size must be 1 to 10000',()=>pipeline('program t; var a : array[10001] of int; begin end.').stage==='syntax'&&pipeline('program t; var a : array[0] of int; begin end.').stage==='syntax'&&pipeline('program t; var a : array[10000] of int; begin a[9999] := 1; end.').stage==='ok');
+ check('For loop and Arrays samples compute the expected output',()=>[['For loop','55,3,2,1'],['Arrays','30']].every(([k,o])=>{const r=pipeline(SAMPLES[k]);return r.stage==='ok'&&out(r)===o&&r.parity==='match';}));
+ check('Array contents are part of the AST/TAC parity check',()=>{const a={success:true,output:[],tacVariables:[],tacArrays:[['a',[1,2]]]};return compareRuns(a,{success:true,output:[],variables:[],arrays:[['a',[1,3]]]})==='mismatch'&&compareRuns(a,{success:true,output:[],variables:[],arrays:[['a',[1,2]]]})==='match'&&compareRuns(a,{success:true,output:[],variables:[],arrays:[]})==='mismatch';});
+ check('A reserved word used as a name gets a clear error',()=>{const r=pipeline('program t; var to : int; begin end.');return r.stage==='syntax'&&hasErr(r,'reserved word');});
+ check('DFA reads square brackets',()=>traceDFA('a[1]').map(t=>t.lexeme).join('|')==='a|[|1|]');
+ check('A division that may trap is not optimized away when its result is unused',()=>{const r=prog('var z : int;','z := 0; print(0 * (5 / z));');return r.stage==='ok'&&!r.execution.success&&!r.tacExecution.success&&r.parity==='match';});
+ check('Target code uses MOV, ALU ops, CMP and jumps only',()=>{const r=pipeline(SAMPLES.Student);return r.stage==='ok'&&r.target.includes('MOV')&&r.target.includes('CMP')&&!r.target.includes('LOAD');});
+ check('DFA reads := <= <> >= as single tokens',()=>traceDFA('a:=b<=c<>d>=e').map(t=>t.lexeme).join('|')==='a|:=|b|<=|c|<>|d|>=|e');
+ check('DFA reads a lone colon and a number',()=>{const t=traceDFA('x : 314');return t.length===3&&t[1].lexeme===':'&&t[2].type==='number';});
+ check('DFA reads identifiers that start with e',()=>{const t=traceDFA('easy');return t.length===1&&t[0].type==='identifier';});
+ check('Input follows Arithmetic sample',()=>deriveExprInput(SAMPLES.Arithmetic)==='id + id');
+ check('Input follows Student sample',()=>deriveExprInput(SAMPLES.Student)==='id + id + id');
+ check('Input follows Demo sample',()=>deriveExprInput(SAMPLES.Demo)==='id * num + num');
+const G1=parseGrammar(GRAMMARS['Expression (SLR / LR)']);
+ const G2=parseGrammar(GRAMMARS['Expression (LL(1) form)']);
+ check('FIRST(E) of the expression grammar is {(, id, num}',()=>{const F=computeFirst(G1);return F.get('E').size===3&&['(','id','num'].every(x=>F.get('E').has(x));});
+ check('FOLLOW(E) contains + - ) and $',()=>{const FO=computeFollow(G1,computeFirst(G1));return ['+','-',')','$'].every(x=>FO.get('E').has(x));});
+ check('LL(1) form of the expression grammar has no conflicts',()=>{const F=computeFirst(G2);return buildLL1(G2,F,computeFollow(G2,F)).conflicts.length===0;});
+ check('LL(1) parser accepts id + id * id',()=>{const F=computeFirst(G2);const ll=buildLL1(G2,F,computeFollow(G2,F));return traceLL1(G2,ll.table,'id + id * id').ok;});
+ check('Left-recursive grammar has LL(1) conflicts',()=>{const F=computeFirst(G1);return buildLL1(G1,F,computeFollow(G1,F)).conflicts.length>0;});
+ check('SLR(1) table has no conflicts and accepts id + id * id',()=>{const lr=buildLR(G1);const F=computeFirst(G1);const slr=buildSLR(G1,lr,computeFollow(G1,F));return slr.conflicts.length===0&&traceSLR(lr,slr,'id + id * id').ok;});
+ check('Ambiguous grammar E -> E + E | id is not SLR(1)',()=>{const G=parseGrammar('E -> E + E | id');const lr=buildLR(G);const F=computeFirst(G);return buildSLR(G,lr,computeFollow(G,F)).conflicts.length>0;});
+ check('Operator-precedence parser accepts ( id + id ) * id',()=>traceOP('( id + id ) * id').ok);
+ check('Operator-precedence parser rejects two operands in a row',()=>!traceOP('id id').ok);
+ check('Derived input is accepted by SLR(1) for Shopping',()=>{const G=parseGrammar(GRAMMARS['Expression (SLR / LR)']);const lr=buildLR(G);const F=computeFirst(G);const slr=buildSLR(G,lr,computeFollow(G,F));return traceSLR(lr,slr,deriveExprInput(SAMPLES.Shopping)).ok;});
+ check('Operator-precedence accepts id - ( id * id / num )',()=>traceOP('id - ( id * id / num )').ok);
+ check('DFA still reads identifiers that start with e',()=>{const t=traceDFA('easy');return t.length===1&&t[0].type==='identifier';});
+ check('Grammar with an undefined nonterminal is reported',()=>{try{parseGrammar('E -> F + id');return false;}catch(e){return e.message.includes('no production');}});
+ check('LL(1) tab picks the LL(1) grammar by default',()=>{theory.llVisited=false;theory.preset='Expression (SLR / LR)';const h=renderTheory('ll1');return theory.preset==='Expression (LL(1) form)'&&/No conflicts/.test(h);});
+ const setOf=(F,n)=>[...F.get(n)].sort().join(' ');
+ check('SLR expression grammar: FIRST and FOLLOW match the textbook sets',()=>{const F=computeFirst(G1),FO=computeFollow(G1,F);return setOf(F,'E')==='( id num'&&setOf(F,'T')==='( id num'&&setOf(FO,'E')==='$ ) + -'&&setOf(FO,'T')==='$ ) * + - /'&&setOf(FO,'F')==='$ ) * + - /';});
+ check('LL(1) expression grammar: FIRST(E\' ) contains eps and FOLLOW(T) is correct',()=>{const F=computeFirst(G2),FO=computeFollow(G2,F);return setOf(F,"E'")==='+ - eps'&&setOf(FO,"E'")==='$ )'&&setOf(FO,'T')==='$ ) + -'&&setOf(FO,"T'")==='$ ) + -';});
+ check('Assignment grammar: FIRST(S) is {id} and FOLLOW(E) is {$, +, )}',()=>{const G=parseGrammar(GRAMMARS['Assignment statement']);const F=computeFirst(G),FO=computeFollow(G,F);return setOf(F,'S')==='id'&&setOf(FO,'E')==='$ ) +';});
+ check('FIRST/FOLLOW tab shows a different result for a different grammar',()=>{const a=theory.grammar,b=theory.preset;theory.grammar=GRAMMARS['Assignment statement'];const h1=renderTheory('firstfollow');theory.grammar=GRAMMARS['Expression (SLR / LR)'];const h2=renderTheory('firstfollow');theory.grammar=a;theory.preset=b;return h1!==h2;});
+ check('Grammar tabs always show an Analyze button',()=>['firstfollow','ll1','lr0','slr'].every(t=>/id="theoryRun"/.test(renderTheory(t))));
+ check('CLR(1) accepts id + id * id with no conflicts',()=>{const G=parseGrammar(GRAMMARS['Expression (SLR / LR)']);const lr=buildCanonicalLR1(G);const tab=tableFromItems(lr);return tab.conflicts.length===0&&traceSLR({P:lr.P},tab,'id + id * id').ok;});
+ check('LALR(1) accepts id + id * id with no conflicts',()=>{const G=parseGrammar(GRAMMARS['Expression (SLR / LR)']);const lr=mergeLALR(buildCanonicalLR1(G));const tab=tableFromItems(lr);return tab.conflicts.length===0&&traceSLR({P:lr.P},tab,'id + id * id').ok;});
+ check('LALR(1) never has more states than CLR(1)',()=>{const G=parseGrammar(GRAMMARS['Expression (SLR / LR)']);const c=buildCanonicalLR1(G);return mergeLALR(c).states.length<=c.states.length;});
+ check('Ambiguous grammar E -> E + E | id is not CLR(1)',()=>{const G=parseGrammar('E -> E + E | id');return tableFromItems(buildCanonicalLR1(G)).conflicts.length>0;});
+ const G_LR1=parseGrammar("S -> a E a | b E b | a F b | b F a\nE -> e\nF -> e");
+ check('Classic grammar is CLR(1) but not LALR(1)',()=>{const c=tableFromItems(buildCanonicalLR1(G_LR1)).conflicts.length===0;const l=tableFromItems(mergeLALR(buildCanonicalLR1(G_LR1))).conflicts.length>0;return c&&l;});
+ check('CLR(1) accepts a e a in the classic grammar',()=>{const lr=buildCanonicalLR1(G_LR1);const tab=tableFromItems(lr);return traceSLR({P:lr.P},tab,'a e a').ok;});
+ check('Expression grammar is not LR(0) (shift/reduce conflicts)',()=>{const lr=buildLR(G1);return buildLR0Table(G1,lr).conflicts.length>0;});
+ check('S -> ( S ) | id is LR(0) and accepts ( ( id ) )',()=>{const G=parseGrammar(GRAMMARS['LR(0) grammar (no conflicts)']);const lr=buildLR(G);const tab=buildLR0Table(G,lr);return tab.conflicts.length===0&&traceSLR(lr,tab,'( ( id ) )').ok&&!traceSLR(lr,tab,'( id').ok;});
+ check('LR(0) reduces on every terminal, SLR(1) only on FOLLOW',()=>{const G=parseGrammar(GRAMMARS['LR(0) grammar (no conflicts)']);const lr=buildLR(G);const t0=buildLR0Table(G,lr);const F=computeFirst(G);const t1=buildSLR(G,lr,computeFollow(G,F));return [...t0.action.values()].filter(x=>x[0]==='r').length>[...t1.action.values()].filter(x=>x[0]==='r').length;});
+ check('LR(0) tab shows a parsing table and a conflict note',()=>{theory.preset='Expression (SLR / LR)';theory.grammar=GRAMMARS[theory.preset];const h=renderTheory('lr0');theory.preset='LR(0) grammar (no conflicts)';theory.grammar=GRAMMARS[theory.preset];theory.input=PRESET_INPUT[theory.preset];const h2=renderTheory('lr0');theory.preset='Expression (SLR / LR)';theory.grammar=GRAMMARS[theory.preset];theory.input='id + id * id';return /ACTION and GOTO table/.test(h)&&/Not LR\(0\)/.test(h)&&/No conflicts: the grammar is LR\(0\)/.test(h2)&&/Input accepted/.test(h2);});
+ check('LALR(1) has as many states as LR(0)',()=>{for(const t of [GRAMMARS['Expression (SLR / LR)'],'S -> L = R | R\nL -> * R | id\nR -> L','S -> ( S ) S | eps']){const G=parseGrammar(t);if(mergeLALR(buildCanonicalLR1(G)).states.length!==buildLR(G).states.length)return false;}return true;});
+ check('Dragon-book grammar S -> L = R | R is LALR(1) but not SLR(1)',()=>{const G=parseGrammar('S -> L = R | R\nL -> * R | id\nR -> L');const lr=buildLR(G);const F=computeFirst(G);const slr=buildSLR(G,lr,computeFollow(G,F));const l=mergeLALR(buildCanonicalLR1(G));const tab=tableFromItems(l);return slr.conflicts.length>0&&tab.conflicts.length===0&&traceSLR({P:l.P},tab,'id = * id').ok;});
+ check('Grammar with epsilon productions works in LALR(1)',()=>{const G=parseGrammar('S -> A B\nA -> a A | eps\nB -> b B | c');const l=mergeLALR(buildCanonicalLR1(G));const tab=tableFromItems(l);return tab.conflicts.length===0&&traceSLR({P:l.P},tab,'a a b c').ok&&!traceSLR({P:l.P},tab,'a b').ok;});
+ check('A conflicted cell keeps both actions',()=>{const G=parseGrammar('E -> E + E | id');const t=tableFromItems(buildCanonicalLR1(G));return [...t.action.values()].some(v=>/^s\d+ \/ r\d+$|^r\d+ \/ s\d+$/.test(v));});
+ check('LALR tab merges lookaheads on one line and says when merging caused the conflict',()=>{const keep=[theory.preset,theory.grammar,theory.input];theory.preset='x';theory.grammar='S -> a E a | b E b | a F b | b F a\nE -> e\nF -> e';theory.input='a e a';const h=renderTheory('lalr1');theory.grammar=GRAMMARS['Expression (SLR / LR)'];const h2=renderTheory('lalr1');[theory.preset,theory.grammar,theory.input]=keep;return /merging states with the same core/.test(h)&&/No parse trace/.test(h)&&/, [^\n]*\|[^\n]*\$/.test(h2);});
+ check('LALR(1) names merged states like 5,9 and shift entries like s5,9',()=>{
+  const txt='S -> A a | b A c | B c | b B c\nA -> d\nB -> d';
+  const G=parseGrammar(txt);const lr=mergeLALR(buildCanonicalLR1(G));const tab=tableFromItems(lr);
+  const html=(()=>{const k=[theory.preset,theory.grammar];theory.preset='x';theory.grammar=txt;const h=renderTheory('lalr1');[theory.preset,theory.grammar]=k;return h;})();
+  const row=n=>{const m=lr.states.findIndex((_,i)=>lr.label(i)===n);return ['a','b','c','d','$','S','A','B'].map(x=>{const v=tab.action.get(m+'|'+x)||(tab.goto.has(m+'|'+x)?lr.label(tab.goto.get(m+'|'+x)):'');return v.replace(/\bs(\d+)/g,(q,d)=>'s'+lr.label(+d));}).join(',');};
+  return lr.states.map((_,m)=>lr.label(m)).join(' ')==='0 1 2 3 4 5,9 6 7 8 10 11 12'&&row('0')===',s3,,s5,9,,1,2,4'&&row('3')===',,,s5,9,,,7,8'&&row('10')===',,,,r3,,,'&&row('12')===',,,,r4,,,'&&/<b>5,9<\/b>/.test(html)&&/s5,9/.test(html);});
+ check('S -> A a | b A c | B c | b B c is ambiguous: reduce/reduce conflict on c in 5,9 (and already in CLR state 9)',()=>{const G=parseGrammar('S -> A a | b A c | B c | b B c\nA -> d\nB -> d');const can=buildCanonicalLR1(G),lr=mergeLALR(can);const c1=tableFromItems(can),c2=tableFromItems(lr);return c1.conflicts.length===1&&/State 9, on 'c'/.test(c1.conflicts[0])&&c2.conflicts.length===1&&/State 5,9, on 'c': r5 vs r6/.test(c2.conflicts[0]);});
+ check('S -> A a | b A c | B c | b B a is CLR(1) but its merged state 5,9 conflicts in LALR(1)',()=>{const G=parseGrammar('S -> A a | b A c | B c | b B a\nA -> d\nB -> d');const can=buildCanonicalLR1(G),lr=mergeLALR(can);return tableFromItems(can).conflicts.length===0&&tableFromItems(lr).conflicts.length===2&&tableFromItems(lr).conflicts.every(x=>x.startsWith('State 5,9'));});
+ check('LALR parse trace uses merged state names',()=>{const G=parseGrammar(GRAMMARS['Expression (SLR / LR)']);const lr=mergeLALR(buildCanonicalLR1(G));const tab=tableFromItems(lr);const tr=traceSLR({P:lr.P,label:lr.label},tab,'id + id * id');return tab.conflicts.length===0&&tr.ok&&tr.rows.some(r=>/\d+,\d+/.test(r.stack))&&tr.rows.some(r=>/go to state \d+,\d+/.test(r.action));});
+ check('CLR and LALR tabs render for the default grammar',()=>{theory.preset='Expression (SLR / LR)';theory.grammar=GRAMMARS[theory.preset];return /No conflicts/.test(renderTheory('clr1'))&&/No conflicts/.test(renderTheory('lalr1'));});
+ 
+const pass=cases.filter(x=>x.ok).length;
+ $('status').className=pass===cases.length?'status good':'status bad';
+ $('status').textContent=`Self-tests: ${pass}/${cases.length} passed.`;
+ $('output').innerHTML=`<h2>Compiler self-tests</h2><p class="muted">Regression checks for language validation, type checking, control flow, optimizer safety, integer behaviour, and interpreter parity.</p>${cases.map(x=>`<div class="issue pass" style="border-left-color:${x.ok?'var(--success)':'var(--error)'}"><strong>${x.ok?'PASS':'FAIL'} · ${esc(x.name)}</strong>${x.error?`<br>${esc(x.error)}`:''}</div>`).join('')}<p class="hint">These tests cover the implemented subset. Passing them does not establish full Pascal conformance.</p>`;
+}
+
+$('tabs').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-tab]');
+ if(!b)return;
+ currentTab=b.dataset.tab;
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));
+ show();
+});
+$('compileBtn').addEventListener('click',compile);
+$('testBtn').addEventListener('click',runSelfTests);
+$('clearBtn').addEventListener('click',()=>{$('source').value='';$('status').className='status';$('status').textContent='Editor cleared.';result=null;show();});
+$('resetBtn').addEventListener('click',()=>{$('exampleSelect').value='Demo';$('source').value=SAMPLES.Demo;compile();});
+$('exampleSelect').addEventListener('change',e=>{$('source').value=SAMPLES[e.target.value];compile();});
+$('source').addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();compile();}});
+$('themeBtn').addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';});
+if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';
+$('exampleSelect').innerHTML=Object.keys(SAMPLES).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+$('source').value=SAMPLES.Demo;
+compile();
+</script>
+</body>
+</html>
