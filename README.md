@@ -1,9 +1,9 @@
-# Mini C Compiler
+# Mini Compiler
 
 A browser-based educational Mini C Compiler that demonstrates the major stages of a compiler pipeline.
 
 ## 🌐 Live Demo
-https://mini-c-compiler.netlify.app/
+https://mini-compiler-web.netlify.app/
 
 ## 🚀 Features
 - Lexical Analysis and Token Generation
